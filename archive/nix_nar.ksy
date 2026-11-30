@@ -26,14 +26,14 @@ types:
       A string, prefixed with its length (u8le) and
       padded with null bytes to the next 8-byte boundary.
     seq:
-      - id: len_str
+      - id: len_body
         type: u8
       - id: body
-        size: len_str
+        size: len_body
         type: str
         encoding: ASCII
       - id: padding
-        size: (8 - (len_str % 8)) % 8
+        size: (8 - (len_body % 8)) % 8
         valid:
           # https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/src/libutil/serialise.cc#L586-L595 (Git tag "2.36.0")
           expr: '_.size != 0 ? _.max == 0 : true'
