@@ -234,6 +234,19 @@ types:
         doc: "Must be 'target'."
       - id: target_val
         type: padded_bytes
+        valid:
+          # Nix 2.35.0 added these checks (they were also backported to the
+          # 2.28 to 2.34 branches):
+          # https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/src/libutil/archive.cc#L280-L282 (Git tag "2.36.0")
+          # https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/src/libutil/archive.cc#L186 (Git tag "2.36.0")
+          expr: |
+            _.body.size != 0 and
+            _.body.size <= 4095 and
+            _.body.min != 0
+        -affected-by: 1260 # this `valid/expr` doesn't compile in C++11
         doc: |
           The destination path of the symlink, as raw bytes. Nix 2.36.0
           [doesn't check the encoding](https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/src/libutil/archive.cc#L280-L282).
+
+          The target must be 1 to 4095 bytes long and must not contain a null
+          byte.
