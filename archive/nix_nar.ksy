@@ -91,7 +91,7 @@ types:
       - id: entries
         type: dir_entry
         repeat: until
-        repeat-until: _.kind.body == ')'
+        repeat-until: _.is_terminator
     types:
       dir_entry:
         doc: "A single entry within a directory, or a terminator."
@@ -101,19 +101,25 @@ types:
             valid:
               expr: _.body == 'entry' or _.body == ')'
             doc: "Must be 'entry' (for a child node) or '' (for terminator)."
+          - id: body
+            type: dir_entry_body
+            if: not is_terminator
+            doc: The entry itself. The terminator has no `body`.
+        instances:
+          is_terminator:
+            value: kind.body == ')'
+      dir_entry_body:
+        seq:
           - id: open_paren
             type: padded_str
             valid:
               expr: _.body == '('
-            if: 'kind.body == "entry"'
           - id: name_key
             type: padded_str
             valid:
               expr: _.body == 'name'
-            if: 'kind.body == "entry"'
           - id: name
             type: padded_bytes
-            if: 'kind.body == "entry"'
             doc: |
               Name of the entry, as raw bytes. Nix 2.36.0
               [doesn't check the encoding](https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/src/libutil/archive.cc#L245-L248),
@@ -122,19 +128,13 @@ types:
             type: padded_str
             valid:
               expr: _.body == 'node'
-            if: 'kind.body == "entry"'
           - id: node
             type: node
-            if: 'kind.body == "entry"'
-            doc: "The child node, present only if kind is 'entry'."
+            doc: The child node.
           - id: close_paren
             type: padded_str
             valid:
               expr: _.body == ')'
-            if: 'kind.body == "entry"'
-        instances:
-          is_terminator:
-            value: kind.body == ')'
 
   type_regular:
     doc: "A regular file node."
