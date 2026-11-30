@@ -16,7 +16,7 @@ seq:
       expr: _.body == 'nix-archive-1'
     doc: "Magic string, must be 'nix-archive-1'."
   - id: root_node
-    type: node
+    type: node(0)
     doc: "The root of the archive, which is always a single node."
 
 types:
@@ -54,7 +54,18 @@ types:
 
   node:
     doc: "A single filesystem node (file, directory, or symlink)."
+    params:
+      - id: depth
+        type: s4
+        doc: Nesting depth of the node. The root node has depth 0.
     seq:
+      - size: 0
+        # Checks the depth before any part of the node is read, like Nix does.
+        valid:
+          # Nix 2.35.0 added this limit (it was also backported to the 2.28
+          # to 2.34 branches):
+          # https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/src/libutil/archive.cc#L176-L177 (Git tag "2.36.0")
+          expr: depth < 64
       - id: open_paren
         type: padded_str
         valid:
@@ -162,7 +173,7 @@ types:
             valid:
               expr: _.body == 'node'
           - id: node
-            type: node
+            type: node(_parent._parent._parent.depth + 1)
             doc: The child node.
           - id: close_paren
             type: padded_str
