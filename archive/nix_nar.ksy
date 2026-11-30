@@ -33,6 +33,9 @@ types:
         encoding: ASCII
       - id: padding
         size: (8 - (len_str % 8)) % 8
+        valid:
+          # https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/src/libutil/serialise.cc#L586-L595 (Git tag "2.36.0")
+          expr: '_.size != 0 ? _.max == 0 : true'
 
   padded_bytes:
     doc: |
@@ -45,6 +48,9 @@ types:
         size: len_body
       - id: padding
         size: (8 - (len_body % 8)) % 8
+        valid:
+          # https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/src/libutil/serialise.cc#L586-L595 (Git tag "2.36.0")
+          expr: '_.size != 0 ? _.max == 0 : true'
 
   node:
     doc: "A single filesystem node (file, directory, or symlink)."
@@ -174,6 +180,9 @@ types:
               as all its files together.
           - id: padding
             size: (8 - (len_contents % 8)) % 8
+            valid:
+              # https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/src/libutil/serialise.cc#L586-L595 (Git tag "2.36.0")
+              expr: '_.size != 0 ? _.max == 0 : true'
         instances:
           nar_offset:
             value: _io.pos
