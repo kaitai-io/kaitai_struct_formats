@@ -109,8 +109,6 @@ types:
     seq:
       - id: entries
         type: dir_entry
-        repeat: until
-        repeat-until: _.is_terminator
         valid:
           # https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/src/libutil/archive.cc#L249-L251 (Git tag "2.36.0")
           expr: |
@@ -120,6 +118,8 @@ types:
         -affected-by:
           - 1260 # this `valid/expr` doesn't compile in C++11
           - 1275 # this `valid/expr` doesn't compile in Java and C#
+        repeat: until
+        repeat-until: _.is_terminator
     types:
       dir_entry:
         doc: "A single entry within a directory, or a terminator."
