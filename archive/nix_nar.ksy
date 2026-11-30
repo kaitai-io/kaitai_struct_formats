@@ -133,9 +133,14 @@ types:
           - id: name
             type: padded_bytes
             valid:
-              # https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/src/libutil/archive.cc#L246-L248 (Git tag "2.36.0")
+              # https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/src/libutil/archive.cc#L245-L248 (Git tag "2.36.0")
+              #
+              # The 255-byte limit is new in Nix 2.35.0 (and backported to the
+              # 2.28 to 2.34 branches):
+              # https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/src/libutil/archive.cc#L185 (Git tag "2.36.0")
               expr: |
                 _.body.size != 0 and
+                _.body.size <= 255 and
                 _.body != [0x2e] and
                 _.body != [0x2e, 0x2e] and
                 _.body.min != 0
@@ -145,13 +150,13 @@ types:
               [doesn't check the encoding](https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/src/libutil/archive.cc#L245-L248),
               and real NARs contain names that aren't valid UTF-8.
 
-              The name must not be empty, `.` or `..`, and must not contain a
-              null byte. Nix also rejects names that contain `/`, but this
-              Kaitai Struct implementation doesn't check that: as of KS 0.11,
-              expressions can't search a byte array for a given byte. A null
-              byte can be detected anyway: 0 is the smallest possible byte
-              value, so a name contains a null byte exactly if its smallest
-              byte is 0.
+              The name must be 1 to 255 bytes long, must not be `.` or `..`, and
+              must not contain a null byte. Nix also rejects names that contain
+              `/`, but this Kaitai Struct implementation doesn't check that: as
+              of KS 0.11, expressions can't search a byte array for a given
+              byte. A null byte can be detected anyway: 0 is the smallest
+              possible byte value, so a name contains a null byte exactly if its
+              smallest byte is 0.
           - id: node_key
             type: padded_str
             valid:
