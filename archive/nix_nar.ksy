@@ -86,12 +86,24 @@ types:
         doc: "Must be ')', a token ending the node definition."
 
   type_directory:
-    doc: "A directory node, containing a list of entries."
+    doc: |
+      A directory node, containing a list of entries. Entries must be
+      ordered by their names. Each name must be greater than the previous
+      one when compared lexicographically as arrays of unsigned bytes.
     seq:
       - id: entries
         type: dir_entry
         repeat: until
         repeat-until: _.is_terminator
+        valid:
+          # https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/src/libutil/archive.cc#L249-L251 (Git tag "2.36.0")
+          expr: |
+            _index != 0 and not _.is_terminator
+              ? _.body.name.body > entries[_index - 1].body.name.body
+              : true
+        -affected-by:
+          - 1260 # this `valid/expr` doesn't compile in C++11
+          - 1275 # this `valid/expr` doesn't compile in Java and C#
     types:
       dir_entry:
         doc: "A single entry within a directory, or a terminator."
