@@ -167,6 +167,11 @@ types:
             if: nar_offset < 0
           - id: contents
             size: len_contents
+            -affected-by: 133 # lazy parsing of `seq` fields
+            doc: |
+              This Kaitai Struct implementation keeps the contents of every
+              file in memory, so parsing a NAR needs at least as much memory
+              as all its files together.
           - id: padding
             size: (8 - (len_contents % 8)) % 8
         instances:
