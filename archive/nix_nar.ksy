@@ -83,7 +83,10 @@ types:
         type: padded_str
         valid:
           # https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/src/libutil/archive.cc#L289 (Git tag "2.36.0")
-          expr: _.body == 'regular' or _.body == 'directory' or _.body == 'symlink'
+          expr: |
+            _.body == 'regular' or
+            _.body == 'directory' or
+            _.body == 'symlink'
         -affected-by: 1260 # this `valid/expr` doesn't compile in C++11
         doc: "The type of the node: 'regular', 'directory', or 'symlink'."
       - id: body
@@ -98,7 +101,7 @@ types:
         valid:
           expr: _.body == ')'
         -affected-by: 1260 # this `valid/expr` doesn't compile in C++11
-        if: "type_val.body != 'directory'"
+        if: type_val.body != 'directory'
         doc: "Must be ')', a token ending the node definition."
 
   type_directory:
