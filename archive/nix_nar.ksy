@@ -59,6 +59,7 @@ types:
 
       Used for the tokens of the format, such as `nix-archive-1`, `(` and
       `type`. They are all ASCII.
+    -webide-representation: '"{body}"'
     seq:
       - id: len_body
         type: u8
@@ -79,6 +80,7 @@ types:
 
       Used for entry names and symlink targets, which Nix handles as raw
       bytes, without decoding them as text.
+    -webide-representation: '{body:str}'
     seq:
       - id: len_body
         type: u8
@@ -92,6 +94,7 @@ types:
 
   node:
     doc: A single file system node (regular file, directory, or symlink).
+    -webide-representation: '{type_val} {body}'
     params:
       - id: depth
         type: s4
@@ -169,6 +172,7 @@ types:
         doc: |
           A single entry within a directory, or the terminator, i.e. the `)`
           token that ends the directory node.
+        -webide-representation: '{body}'
         seq:
           - id: kind
             type: padded_str
@@ -185,6 +189,7 @@ types:
           is_terminator:
             value: kind.body == ')'
       dir_entry_body:
+        -webide-representation: '{name}: {node}'
         seq:
           - id: open_paren
             type: padded_str
@@ -239,6 +244,7 @@ types:
 
   type_regular:
     doc: A regular file node.
+    -webide-representation: '{file_data}'
     seq:
       - id: first_key
         type: padded_str
@@ -270,6 +276,7 @@ types:
         doc: |
           The contents of the file, prefixed with their length and padded
           with null bytes to the next 8-byte boundary.
+        -webide-representation: '{len_contents:dec} bytes'
         seq:
           - id: len_contents
             type: u8
@@ -299,6 +306,7 @@ types:
 
   type_symlink:
     doc: A symbolic link node.
+    -webide-representation: '-> {target_val}'
     seq:
       - id: target_key
         type: padded_str
