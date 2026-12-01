@@ -15,16 +15,19 @@ seq:
     valid:
       expr: _.body == 'nix-archive-1'
     -affected-by: 1260 # this `valid/expr` doesn't compile in C++11
-    doc: "Magic string, must be 'nix-archive-1'."
+    doc: Magic string, must be `nix-archive-1`.
   - id: root_node
     type: node(0)
-    doc: "The root of the archive, which is always a single node."
+    doc: The root of the archive, which is always a single node.
 
 types:
   padded_str:
     doc: |
       A string, prefixed with its length (u8le) and
       padded with null bytes to the next 8-byte boundary.
+
+      Used for the tokens of the format, such as `nix-archive-1`, `(` and
+      `type`. They are all ASCII.
     seq:
       - id: len_body
         type: u8
@@ -42,6 +45,9 @@ types:
     doc: |
       A byte sequence, prefixed with its length (u8le) and
       padded with null bytes to the next 8-byte boundary.
+
+      Used for entry names and symlink targets, which Nix handles as raw
+      bytes, without decoding them as text.
     seq:
       - id: len_body
         type: u8
@@ -54,7 +60,7 @@ types:
           expr: '_.size != 0 ? _.max == 0 : true'
 
   node:
-    doc: "A single filesystem node (file, directory, or symlink)."
+    doc: A single file system node (regular file, directory, or symlink).
     params:
       - id: depth
         type: s4
@@ -72,13 +78,13 @@ types:
         valid:
           expr: _.body == '('
         -affected-by: 1260 # this `valid/expr` doesn't compile in C++11
-        doc: "Must be '(', a token starting the node definition."
+        doc: Must be `(`, a token starting the node definition.
       - id: type_key
         type: padded_str
         valid:
           expr: _.body == 'type'
         -affected-by: 1260 # this `valid/expr` doesn't compile in C++11
-        doc: "Must be 'type'."
+        doc: Must be `type`.
       - id: type_val
         type: padded_str
         valid:
@@ -88,7 +94,7 @@ types:
             _.body == 'directory' or
             _.body == 'symlink'
         -affected-by: 1260 # this `valid/expr` doesn't compile in C++11
-        doc: "The type of the node: 'regular', 'directory', or 'symlink'."
+        doc: Type of the node (`regular`, `directory`, or `symlink`).
       - id: body
         type:
           switch-on: type_val.body
@@ -102,7 +108,10 @@ types:
           expr: _.body == ')'
         -affected-by: 1260 # this `valid/expr` doesn't compile in C++11
         if: type_val.body != 'directory'
-        doc: "Must be ')', a token ending the node definition."
+        doc: |
+          Must be `)`, a token ending the node definition. A directory node
+          has no `close_paren`: its `)` is read as the terminator at the end
+          of `body.entries`.
 
   type_directory:
     doc: |
@@ -125,7 +134,9 @@ types:
         repeat-until: _.is_terminator
     types:
       dir_entry:
-        doc: "A single entry within a directory, or a terminator."
+        doc: |
+          A single entry within a directory, or the terminator, i.e. the `)`
+          token that ends the directory node.
         seq:
           - id: kind
             type: padded_str
@@ -133,7 +144,7 @@ types:
               # https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/src/libutil/archive.cc#L235-L239 (Git tag "2.36.0")
               expr: _.body == 'entry' or _.body == ')'
             -affected-by: 1260 # this `valid/expr` doesn't compile in C++11
-            doc: "Must be 'entry' (for a child node) or '' (for terminator)."
+            doc: Must be `entry` (for a child node) or `)` (for the terminator).
           - id: body
             type: dir_entry_body
             if: not is_terminator
@@ -170,8 +181,8 @@ types:
             -affected-by: 1260 # this `valid/expr` doesn't compile in C++11
             doc: |
               Name of the entry, as raw bytes. Nix 2.36.0
-              [doesn't check the encoding](https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/src/libutil/archive.cc#L245-L248),
-              and real NARs contain names that aren't valid UTF-8.
+              [doesn't decode names as text](https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/src/libutil/archive.cc#L245-L248)
+              either, and real NARs contain names that aren't valid UTF-8.
 
               The name must be 1 to 255 bytes long, must not be `.` or `..`, and
               must not contain a null byte. Nix also rejects names that contain
@@ -195,7 +206,7 @@ types:
             -affected-by: 1260 # this `valid/expr` doesn't compile in C++11
 
   type_regular:
-    doc: "A regular file node."
+    doc: A regular file node.
     seq:
       - id: first_key
         type: padded_str
@@ -224,7 +235,9 @@ types:
         doc: True if the file has the `executable` attribute.
     types:
       file_content:
-        doc: "The raw data of the file, prefixed by length."
+        doc: |
+          The contents of the file, prefixed with their length and padded
+          with null bytes to the next 8-byte boundary.
         seq:
           - id: len_contents
             type: u8
@@ -253,14 +266,14 @@ types:
               in Nix.
 
   type_symlink:
-    doc: "A symbolic link node."
+    doc: A symbolic link node.
     seq:
       - id: target_key
         type: padded_str
         valid:
           expr: _.body == 'target'
         -affected-by: 1260 # this `valid/expr` doesn't compile in C++11
-        doc: "Must be 'target'."
+        doc: Must be `target`.
       - id: target_val
         type: padded_bytes
         valid:
@@ -275,7 +288,8 @@ types:
         -affected-by: 1260 # this `valid/expr` doesn't compile in C++11
         doc: |
           The destination path of the symlink, as raw bytes. Nix 2.36.0
-          [doesn't check the encoding](https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/src/libutil/archive.cc#L280-L282).
+          [doesn't decode targets as text](https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/src/libutil/archive.cc#L280-L282)
+          either.
 
           The target must be 1 to 4095 bytes long and must not contain a null
           byte.
