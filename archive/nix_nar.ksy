@@ -5,8 +5,32 @@ meta:
   license: MIT
   endian: le
 doc: |
-    Nix Archive (NAR) format. A simple, reproducible binary archive
-    format used by the Nix package manager to serialize file system objects.
+  Nix Archive (NAR) is the archive format of the [Nix](https://nixos.org/)
+  package manager. A NAR contains a single file system object: a regular
+  file, a symbolic link, or a directory with everything in it. Besides
+  names, file contents and symlink targets, it only stores which regular
+  files are executable. There are
+  [no timestamps and no other permissions](https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/doc/manual/source/command-ref/nix-store/dump.md?plain=1#L15-L19).
+
+  Unlike TAR or ZIP, the format is
+  [canonical](https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/doc/manual/source/command-ref/nix-store/dump.md?plain=1#L21-L27):
+  a given file system object always has the same NAR. For example,
+  directory entries are always sorted by name. Nix identifies the contents
+  of each store path by the SHA-256 hash of its NAR, and
+  [binary caches](https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/doc/manual/source/protocols/binary-cache/index.md?plain=1#L8-L10)
+  serve store paths as NARs, usually compressed.
+  [GNU Guix](https://codeberg.org/guix/guix/src/commit/ab6a9f84e783710335a29f6591f570e5e2df143c/guix/serialization.scm#L441-L446)
+  uses the same format.
+
+  This Kaitai Struct implementation rejects the same NARs as Nix 2.36.0
+  with the default settings on Linux, except that it accepts entry names
+  that contain `/`.
+
+  Older versions of Nix may accept more NARs. For example, Nix checks the
+  order of directory entries only since version 2.25.0, and it limits the
+  length of names and symlink targets and the nesting depth only since
+  2.35.0. Some of these checks were also backported to patch releases of
+  older versions.
 doc-ref: https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/doc/manual/source/protocols/nix-archive/index.md Git tag "2.36.0"
 
 seq:
