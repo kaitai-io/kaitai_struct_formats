@@ -130,6 +130,7 @@ types:
           - id: kind
             type: padded_str
             valid:
+              # https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/src/libutil/archive.cc#L235-L239 (Git tag "2.36.0")
               expr: _.body == 'entry' or _.body == ')'
             -affected-by: 1260 # this `valid/expr` doesn't compile in C++11
             doc: "Must be 'entry' (for a child node) or '' (for terminator)."
