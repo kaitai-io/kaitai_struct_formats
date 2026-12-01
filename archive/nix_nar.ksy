@@ -96,6 +96,7 @@ types:
           # Nix 2.35.0 added this limit (it was also backported to the 2.28
           # to 2.34 branches):
           # https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/src/libutil/archive.cc#L176-L177 (Git tag "2.36.0")
+          # https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/src/libutil/include/nix/util/archive.hh#L18 (Git tag "2.36.0")
           expr: depth < 64
       - id: open_paren
         type: padded_str
