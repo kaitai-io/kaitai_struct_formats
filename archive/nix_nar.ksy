@@ -2,6 +2,13 @@ meta:
   id: nix_nar
   title: Nix Archive (NAR)
   file-extension: nar
+  xref:
+    # Nix 2.36.0
+    # [sends](https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/src/libstore/binary-cache-store.cc#L266-L271)
+    # this type for every NAR that it uploads to a binary cache, including
+    # [compressed](https://github.com/NixOS/nix/blob/88907193c54fcd5184cf59d14b693188e2875168/src/libstore/binary-cache-store.cc#L153-L155)
+    # ones, so a file of this type isn't necessarily a plain NAR.
+    mime: application/x-nix-nar
   license: MIT
   endian: le
 doc: |
