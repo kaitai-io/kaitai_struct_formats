@@ -27,7 +27,7 @@ seq:
     # version 1
     # ([`PREFIX_VERSION` is 1](https://github.com/Gadgetoid/DfuSE/blob/a9b412c03dded63663e0d1db3d2f8fbf1c7bf9d7/Sources/STDFUFiles/DFUFILE.H#L26)).
     valid: 1
-  - id: len_dfu
+  - id: len_file
     -orig-id: DFUImageSize
     type: u4
   - id: num_targets
@@ -37,15 +37,15 @@ seq:
     type: target
     repeat: expr
     repeat-expr: num_targets
-  - id: device
+  - id: firmware_version
     -orig-id: bcdDevice
     doc: Firmware version
     type: u2
-  - id: product
+  - id: product_id
     -orig-id: idProduct
     type: u2
     doc: USB product ID
-  - id: vendor
+  - id: vendor_id
     -orig-id: idVendor
     type: u2
     doc: USB vendor ID
@@ -70,7 +70,7 @@ types:
       The target prefix (`TARGETPREFIX` in ST's code) and the elements.
       UM0391 calls this a DFU image.
     seq:
-      - id: signature
+      - id: magic
         -orig-id: szSignature
         size: 6
         contents: "Target"
@@ -85,7 +85,7 @@ types:
         size: 255
         type: strz
         encoding: UTF-8
-      - id: len_target
+      - id: len_elements
         -orig-id: dwTargetSize
         type: u4
       - id: num_elements
