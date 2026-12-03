@@ -74,14 +74,35 @@ types:
       - id: alt_setting
         -orig-id: bAlternateSetting
         type: u1
-      - id: named
+      - id: has_name_raw
         -orig-id: bTargetNamed
         type: u4
+        valid:
+          # UM0391
+          # [describes](https://rc.fdr.hu/UM0391.pdf#page=6)
+          # `bTargetNamed` as a boolean. Readers differ on values other than
+          # 0 and 1. ST's reader
+          # [passes the value on](https://github.com/Gadgetoid/DfuSE/blob/a9b412c03dded63663e0d1db3d2f8fbf1c7bf9d7/Sources/STDFUFiles/DFUFILE.CPP#L352)
+          # and
+          # [copies the name only if it isn't 0](https://github.com/Gadgetoid/DfuSE/blob/a9b412c03dded63663e0d1db3d2f8fbf1c7bf9d7/Sources/STDFUPRT/image.cpp#L30-L32).
+          # dfu-util v0.11
+          # [looks](https://sourceforge.net/p/dfu-util/dfu-util/ci/5134687894520780a999c473b7e63565cadf4aac/tree/src/dfuse.c#l636)
+          # only at the first byte. fwupd 2.1.9
+          # [reads](https://github.com/fwupd/fwupd/blob/27be80ac78856aeb297d7ce7b0c6eead6682d6ec/libfwupdplugin/fu-dfuse-firmware.c#L82-L85)
+          # the name only if the value is 1. This implementation accepts
+          # only 0 and 1, the values that all three readers agree on.
+          any-of: [0, 1]
       - id: name
         -orig-id: szTargetName
         size: 255
         type: strz
         encoding: UTF-8
+        if: has_name
+      - id: unused_name
+        -orig-id: szTargetName
+        size: 255
+        if: not has_name
+        doc: The name field of a target without a name. Readers ignore it.
       - id: len_elements
         -orig-id: dwTargetSize
         type: u4
@@ -92,6 +113,9 @@ types:
         type: element
         repeat: expr
         repeat-expr: num_elements
+    instances:
+      has_name:
+        value: has_name_raw != 0
   element:
     -orig-id: ELEMENT
     seq:
