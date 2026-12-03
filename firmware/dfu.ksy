@@ -14,11 +14,44 @@ doc-ref:
   - https://www.usb.org/sites/default/files/DFU_1.1.pdf#page=40 USB DFU 1.1, Appendix B "DFU File Suffix"
   - https://rc.fdr.hu/UM0391.pdf UM0391 "DfuSe File Format Specification" (ST, Rev 1)
   - https://github.com/Gadgetoid/DfuSE/blob/a9b412c03dded63663e0d1db3d2f8fbf1c7bf9d7/Sources/STDFUFiles/DFUFILE.CPP ST's DfuSe reader and writer (DfuSe Demo V3.0.6, mirrored by Gadgetoid)
+  - https://sourceforge.net/p/dfu-util/dfu-util/ci/5134687894520780a999c473b7e63565cadf4aac/tree/src/dfu_file.c dfu-util's DFU file reader (Git tag "v0.11")
 seq:
   - id: dfuse
     type: dfuse
+    if: is_dfuse
+  - id: firmware
+    size: _io.size - len_suffix_at_end
+    if: not is_dfuse
+    doc: |
+      The firmware. dfu-util
+      [sends](https://sourceforge.net/p/dfu-util/dfu-util/ci/5134687894520780a999c473b7e63565cadf4aac/tree/src/dfu_load.c#l113)
+      everything before the suffix to the device. Some devices expect a
+      prefix of their own at the start of the firmware, e.g. TI Stellaris
+      and NXP LPC microcontrollers. dfu-util's `dfu-prefix` tool
+      [can add either of these prefixes](https://sourceforge.net/p/dfu-util/dfu-util/ci/5134687894520780a999c473b7e63565cadf4aac/tree/src/dfu_file.c#l381).
+      This Kaitai Struct implementation leaves such a prefix in `firmware`.
   - id: suffix
-    type: suffix
+    type: suffix(is_dfuse)
+instances:
+  bytes_lookahead:
+    pos: 0
+    size: 5
+  is_dfuse:
+    value: bytes_lookahead == [0x44, 0x66, 0x75, 0x53, 0x65]
+  len_suffix_at_end:
+    pos: _io.size - 5
+    type: u1
+    if: not is_dfuse
+    valid:
+      # dfu-util v0.11 rejects
+      # [lengths below 16](https://sourceforge.net/p/dfu-util/dfu-util/ci/5134687894520780a999c473b7e63565cadf4aac/tree/src/dfu_file.c#l317)
+      # and
+      # [lengths beyond the file size](https://sourceforge.net/p/dfu-util/dfu-util/ci/5134687894520780a999c473b7e63565cadf4aac/tree/src/dfu_file.c#l322).
+      min: 16
+      max: _io.size
+    doc: |
+      `<suffix>.len_suffix`, read from the end of a plain DFU file to find
+      where the firmware ends.
 types:
   dfuse:
     doc: |
@@ -131,7 +164,20 @@ types:
         size: len_data
   suffix:
     -orig-id: DFUSUFFIX
+    params:
+      - id: is_dfuse
+        type: bool
     seq:
+      - id: extra
+        size: _parent.len_suffix_at_end - 16
+        if: not is_dfuse
+        doc: |
+          Fields that vendors or later revisions of DFU add before the
+          standard fields of the suffix, as
+          [DFU 1.1](https://www.usb.org/sites/default/files/DFU_1.1.pdf#page=40)
+          allows. fwupd's test file
+          [`metadata.dfu`](https://github.com/fwupd/fwupd-test-firmware/blob/e4ed048a3d5bbd1f1df08702052277959cca7e80/ci-tests/plugins/dfu/tests/metadata.dfu)
+          has 13 bytes here.
       - id: firmware_version
         -orig-id: bcdDevice
         doc: Firmware version
@@ -147,14 +193,28 @@ types:
       - id: dfu_version
         -orig-id: bcdDFU
         type: u2
-        valid: 0x11a
+        # ST's reader
+        # [requires 0x011A](https://github.com/Gadgetoid/DfuSE/blob/a9b412c03dded63663e0d1db3d2f8fbf1c7bf9d7/Sources/STDFUFiles/DFUFILE.CPP#L139-L140).
+        # For plain DFU files, this Kaitai Struct implementation requires
+        # 0x0100, the value that
+        # [DFU 1.1 gives](https://www.usb.org/sites/default/files/DFU_1.1.pdf#page=41).
+        # dfu-util v0.11 and fwupd 2.1.9 accept any value. dfu-util
+        # [treats](https://sourceforge.net/p/dfu-util/dfu-util/ci/5134687894520780a999c473b7e63565cadf4aac/tree/src/main.c#l748)
+        # a file with 0x011A as a DfuSe file, so dfu-util would fail to write
+        # a plain DFU file with 0x011A to the device.
+        valid: 'is_dfuse ? 0x011a : 0x0100'
       - id: magic
         -orig-id: ucDfuSignature
         contents: "UFD"
       - id: len_suffix
         -orig-id: bLength
         type: u1
-        valid: 16
+        # ST's reader
+        # [requires 16](https://github.com/Gadgetoid/DfuSE/blob/a9b412c03dded63663e0d1db3d2f8fbf1c7bf9d7/Sources/STDFUFiles/DFUFILE.CPP#L138).
+        # In a plain DFU file, this is the byte that `len_suffix_at_end` has
+        # already read and checked, so the comparison always holds.
+        valid: 'is_dfuse ? 16 : _parent.len_suffix_at_end'
+        doc: Length of the suffix, from `extra` (if any) to `crc32`.
       - id: crc32
         -orig-id: dwCRC
         type: u4
