@@ -72,6 +72,9 @@ types:
       - id: len_file
         -orig-id: DFUImageSize
         type: u4
+        doc: |
+          Length of the file, either with or without the 16-byte suffix
+          (writers differ).
       - id: num_targets
         -orig-id: bTargets
         type: u1
@@ -79,6 +82,21 @@ types:
         type: target
         repeat: expr
         repeat-expr: num_targets
+      - size: 0
+        valid:
+          # ST's own writer
+          # [leaves the suffix out of `len_file`](https://github.com/Gadgetoid/DfuSE/blob/a9b412c03dded63663e0d1db3d2f8fbf1c7bf9d7/Sources/STDFUFiles/DFUFILE.CPP#L295-L306),
+          # and so do the writers of most files examined. fwupd 2.1.9 even
+          # [requires](https://github.com/fwupd/fwupd/blob/27be80ac78856aeb297d7ce7b0c6eead6682d6ec/libfwupdplugin/fu-dfuse-firmware.c#L165-L176)
+          # the length without the suffix. However, UM0391
+          # [says](https://rc.fdr.hu/UM0391.pdf#page=4)
+          # that `len_file` is the total file length. Of the writers
+          # examined, only dfu-util's `dfuse-pack.py` follows UM0391 here,
+          # and only
+          # [since v0.10](https://sourceforge.net/p/dfu-util/dfu-util/ci/ee6b393d65d6401cd8732112c3968b85c8adb15e/).
+          # ST's reader and dfu-util v0.11 ignore the field, so this Kaitai
+          # Struct implementation accepts both lengths.
+          expr: len_file == _io.pos or len_file == _io.pos + 16
   target:
     doc: |
       The target prefix (`TARGETPREFIX` in ST's code) and the elements.
