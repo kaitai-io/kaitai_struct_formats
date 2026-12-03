@@ -158,14 +158,32 @@ types:
       - id: len_elements
         -orig-id: dwTargetSize
         type: u4
+        doc: Length of `elements` in bytes.
       - id: num_elements
         -orig-id: dwNbElements
         type: u4
+      - size: 0
+        if: ofs_elements < 0
       - id: elements
         type: element
         repeat: expr
         repeat-expr: num_elements
+      - size: 0
+        valid:
+          # UM0391
+          # [says](https://rc.fdr.hu/UM0391.pdf#page=6)
+          # that `len_elements` is the length of the elements. ST's reader
+          # doesn't check the field, but
+          # [reads](https://github.com/Gadgetoid/DfuSE/blob/a9b412c03dded63663e0d1db3d2f8fbf1c7bf9d7/Sources/STDFUFiles/DFUFILE.CPP#L350)
+          # it and
+          # [skips](https://github.com/Gadgetoid/DfuSE/blob/a9b412c03dded63663e0d1db3d2f8fbf1c7bf9d7/Sources/STDFUFiles/DFUFILE.CPP#L412)
+          # that many bytes to get past each target before the one it reads.
+          # This Kaitai Struct implementation therefore requires
+          # `len_elements` to be the length of the elements.
+          expr: _io.pos - ofs_elements == len_elements
     instances:
+      ofs_elements:
+        value: _io.pos
       has_name:
         value: has_name_raw != 0
   element:
