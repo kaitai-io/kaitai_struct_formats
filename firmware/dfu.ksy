@@ -17,7 +17,6 @@ doc-ref:
 seq:
   - id: magic
     -orig-id: szSignature
-    size: 5
     contents: "DfuSe"
   - id: version
     -orig-id: bVersion
@@ -55,7 +54,6 @@ seq:
     valid: 0x11a
   - id: ufd
     -orig-id: ucDfuSignature
-    size: 3
     contents: "UFD"
   - id: len_suffix
     -orig-id: bLength
@@ -72,7 +70,6 @@ types:
     seq:
       - id: magic
         -orig-id: szSignature
-        size: 6
         contents: "Target"
       - id: alt_setting
         -orig-id: bAlternateSetting
