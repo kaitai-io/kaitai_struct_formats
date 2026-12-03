@@ -96,8 +96,26 @@ types:
         -orig-id: szTargetName
         size: 255
         type: strz
-        encoding: UTF-8
+        encoding: ASCII
         if: has_name
+        doc: |
+          Name of the target, e.g. `Flipper Zero F7` or `ST...`. The three
+          dots are part of the name: `ST...` is the default name in
+          [ST's DfuFileMgr](https://github.com/Gadgetoid/DfuSE/blob/a9b412c03dded63663e0d1db3d2f8fbf1c7bf9d7/Sources/DfuFileMgr/DfuFileMgrDlg.cpp#L53)
+          and in dfu-util v0.11's
+          [`dfuse-pack.py`](https://sourceforge.net/p/dfu-util/dfu-util/ci/5134687894520780a999c473b7e63565cadf4aac/tree/dfuse-pack.py#l17).
+
+          ST's tools write names in the Windows ANSI code page of the
+          writer's system
+          ([build settings](https://github.com/Gadgetoid/DfuSE/blob/a9b412c03dded63663e0d1db3d2f8fbf1c7bf9d7/Sources/DfuFileMgr/DfuFileMgr.vcxproj#L28-L51)).
+          This Kaitai Struct implementation decodes names as ASCII, which all
+          Windows ANSI code pages share. All names in the files examined are
+          ASCII. In some target languages, e.g. Python, a name with a byte
+          above 0x7F would fail to parse.
+
+          The name ends at the first null byte. ST's writer
+          [leaves](https://github.com/Gadgetoid/DfuSE/blob/a9b412c03dded63663e0d1db3d2f8fbf1c7bf9d7/Sources/STDFUFiles/DFUFILE.CPP#L239)
+          uninitialized bytes after it, which this implementation ignores.
       - id: unused_name
         -orig-id: szTargetName
         size: 255
