@@ -10,13 +10,20 @@ doc: |
   Test files: <https://micropython.org/download/ESPRUINO_PICO/>
 
   USB ids (vendor/product) can be found at <http://www.linux-usb.org/usb.ids>
-doc-ref: https://raw.githubusercontent.com/micropython/micropython/247d7e2/tools/pydfu.py
+doc-ref:
+  - https://www.usb.org/sites/default/files/DFU_1.1.pdf#page=40 USB DFU 1.1, Appendix B "DFU File Suffix"
+  - https://rc.fdr.hu/UM0391.pdf UM0391 "DfuSe File Format Specification" (ST, Rev 1)
+  - https://github.com/Gadgetoid/DfuSE/blob/a9b412c03dded63663e0d1db3d2f8fbf1c7bf9d7/Sources/STDFUFiles/DFUFILE.CPP ST's DfuSe reader and writer (DfuSe Demo V3.0.6, mirrored by Gadgetoid)
 seq:
   - id: magic
     size: 5
     contents: "DfuSe"
   - id: version
     type: u1
+    # ST's reader
+    # [requires](https://github.com/Gadgetoid/DfuSE/blob/a9b412c03dded63663e0d1db3d2f8fbf1c7bf9d7/Sources/STDFUFiles/DFUFILE.CPP#L101)
+    # version 1
+    # ([`PREFIX_VERSION` is 1](https://github.com/Gadgetoid/DfuSE/blob/a9b412c03dded63663e0d1db3d2f8fbf1c7bf9d7/Sources/STDFUFiles/DFUFILE.H#L26)).
     valid: 1
   - id: len_dfu
     -orig-id: size
