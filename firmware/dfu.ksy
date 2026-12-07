@@ -1,15 +1,87 @@
 meta:
   id: dfu
-  title: Device Firmware Upgrade
+  title: DFU (Device Firmware Upgrade) file
+  application:
+    - dfu-util
+    - fwupd
+    - STMicroelectronics DfuSe Demo
   file-extension: dfu
   license: MIT
   endian: le
 doc: |
-  Device Firmware Upgrade files
+  A **DFU (Device Firmware Upgrade) file** contains firmware for a USB
+  device that supports DFU, the USB device class for firmware updates.
+  Host tools such as [dfu-util](https://dfu-util.sourceforge.net/)
+  and [fwupd](https://github.com/fwupd/fwupd)
+  check the file and write the firmware to the device. STM32
+  microcontrollers, System76 Launch keyboards and the Flipper Zero are
+  among the devices updated this way.
 
-  Test files: <https://micropython.org/download/ESPRUINO_PICO/>
+  This Kaitai Struct implementation parses two DFU formats, both with the
+  `.dfu` extension:
 
-  USB ids (vendor/product) can be found at <http://www.linux-usb.org/usb.ids>
+  * A **plain DFU file** is the firmware followed by the DFU suffix. The
+    suffix contains the USB vendor ID and product ID of the device to be
+    updated and ends with a CRC.
+  * **DfuSe** is an extension of DFU by STMicroelectronics (ST). A DfuSe file
+    starts with a prefix that begins with `DfuSe`. Then come the targets,
+    which ST's specification UM0391
+    [calls images](https://rc.fdr.hu/UM0391.pdf#page=5).
+    Each target contains elements, and each element is a block of data with
+    its address on the device. The file ends with the same DFU suffix as a
+    plain DFU file.
+
+  A file that starts with `DfuSe` is parsed as a DfuSe file, and any other
+  file as a plain DFU file. This implementation reads a DfuSe file from the
+  start and stops right after the suffix, so a DfuSe file can also be parsed
+  at the start of a larger stream, e.g. when carving the DfuSe file out of a
+  larger file. In contrast, a plain DFU file has no length field at its
+  start, so this implementation reads the suffix from the end of the stream.
+  Therefore, a plain DFU file **must end where the stream ends**.
+
+  For plain DFU files, this implementation checks the `UFD` signature and
+  that `len_suffix` is at least 16 and at most the file size, as dfu-util
+  does. There are two differences from dfu-util:
+
+  * The CRC isn't checked.
+  * `dfu_version` must be 0x0100, as DFU 1.1 specifies. dfu-util accepts
+    any value.
+
+  For DfuSe files, this Kaitai Struct implementation checks what ST's own
+  reader (the `STDFUFiles` library of ST's DfuSe Demo) checks, with these
+  differences:
+
+  * The CRC isn't checked.
+  * ST's reader takes the suffix from the last 16 bytes of the file, while
+    this Kaitai Struct implementation reads the suffix right after the last
+    target. ST's reader therefore rejects a file with extra bytes after the
+    suffix, but this implementation ignores such bytes. Extra bytes between
+    the last target and the suffix are the opposite case: ST's reader
+    doesn't notice them, but this implementation rejects them.
+  * `len_file`, `len_elements` and `has_name_raw` are checked, although ST's
+    reader doesn't check them.
+  * Target names are decoded as ASCII, so in some Kaitai Struct target
+    languages (e.g. Python), a name with a byte above 0x7F would fail to
+    parse.
+
+  UM0391 says that the fields of the
+  [prefix](https://rc.fdr.hu/UM0391.pdf#page=4)
+  and of the
+  [targets and elements](https://rc.fdr.hu/UM0391.pdf#page=6)
+  are big-endian. However, ST's own code, dfu-util, fwupd and all files
+  examined use little-endian, and so does this Kaitai Struct implementation.
+
+  Test files:
+
+  * <https://github.com/STMicroelectronics/STM32CubeF0/blob/693b250128d3505fe0ecf00c6271e2fa1d38f74f/Projects/STM32F072B-Discovery/Applications/USB_Device/DFU_Standalone/Binary/STM32F072B-Discovery_SysTick_0x08007000.dfu> -
+    a DfuSe file from ST's examples for the STM32F072B-Discovery board.
+  * <https://micropython.org/download/ESPRUINO_PICO/> - DfuSe files with
+    MicroPython for the Espruino Pico board. The download pages of many
+    other STM32 boards have such files too.
+  * <https://github.com/particle-iot/device-os/releases/download/spark_11/core-firmware.dfu> -
+    a plain DFU file with the firmware for Particle's Core board.
+  * <https://github.com/fwupd/fwupd-test-firmware/tree/e4ed048a3d5bbd1f1df08702052277959cca7e80/ci-tests/plugins/dfu/tests> -
+    fwupd's plain DFU test files.
 doc-ref:
   - https://www.usb.org/sites/default/files/DFU_1.1.pdf#page=40 USB DFU 1.1, Appendix B "DFU File Suffix"
   - https://rc.fdr.hu/UM0391.pdf UM0391 "DfuSe File Format Specification" (ST, Rev 1)
@@ -108,6 +180,9 @@ types:
       - id: alt_setting
         -orig-id: bAlternateSetting
         type: u1
+        doc: |
+          Alternate setting of the device's DFU interface to use when writing
+          the target.
       - id: has_name_raw
         -orig-id: bTargetNamed
         type: u4
@@ -144,8 +219,8 @@ types:
           ([build settings](https://github.com/Gadgetoid/DfuSE/blob/a9b412c03dded63663e0d1db3d2f8fbf1c7bf9d7/Sources/DfuFileMgr/DfuFileMgr.vcxproj#L28-L51)).
           This Kaitai Struct implementation decodes names as ASCII, which all
           Windows ANSI code pages share. All names in the files examined are
-          ASCII. In some target languages, e.g. Python, a name with a byte
-          above 0x7F would fail to parse.
+          ASCII. In some Kaitai Struct target languages (e.g. Python), a name
+          with a byte above 0x7F would fail to parse.
 
           The name ends at the first null byte. ST's writer
           [leaves](https://github.com/Gadgetoid/DfuSE/blob/a9b412c03dded63663e0d1db3d2f8fbf1c7bf9d7/Sources/STDFUFiles/DFUFILE.CPP#L239)
@@ -192,6 +267,7 @@ types:
       - id: address
         -orig-id: dwElementAddress
         type: u4
+        doc: Address on the device where `data` is written.
       - id: len_data
         -orig-id: dwElementSize
         type: u4
@@ -216,16 +292,23 @@ types:
           has 13 bytes here.
       - id: firmware_version
         -orig-id: bcdDevice
-        doc: Firmware version
         type: u2
+        doc: |
+          Version of the firmware as a BCD number, or 0xFFFF if none is
+          given.
       - id: product_id
         -orig-id: idProduct
         type: u2
-        doc: USB product ID
+        doc: |
+          USB product ID of the device to be updated, or 0xFFFF for any
+          product of the vendor.
       - id: vendor_id
         -orig-id: idVendor
         type: u2
-        doc: USB vendor ID
+        doc: |
+          USB vendor ID of the device to be updated, or 0xFFFF for any
+          device. Vendor and product IDs are listed at
+          <http://www.linux-usb.org/usb.ids>.
       - id: dfu_version
         -orig-id: bcdDFU
         type: u2
@@ -239,6 +322,11 @@ types:
         # a file with 0x011A as a DfuSe file, so dfu-util would fail to write
         # a plain DFU file with 0x011A to the device.
         valid: 'is_dfuse ? 0x011a : 0x0100'
+        doc: |
+          Version of the DFU specification: 0x0100 in plain DFU files and
+          0x011A in DfuSe files. dfu-util
+          [calls 0x011A](https://sourceforge.net/p/dfu-util/dfu-util/ci/5134687894520780a999c473b7e63565cadf4aac/tree/src/dfuse.c#l758)
+          "DfuSe file version 1.1a".
       - id: magic
         -orig-id: ucDfuSignature
         contents: "UFD"
@@ -254,3 +342,14 @@ types:
       - id: crc32
         -orig-id: dwCRC
         type: u4
+        doc: |
+          CRC-32 of all bytes of the file before this field, without the
+          final XOR of the usual CRC-32. In Python, this is
+          `zlib.crc32(data) ^ 0xffffffff`, where `data` contains these bytes.
+
+          This Kaitai Struct implementation doesn't check the CRC.
+          [ST's reader](https://github.com/Gadgetoid/DfuSE/blob/a9b412c03dded63663e0d1db3d2f8fbf1c7bf9d7/Sources/STDFUFiles/DFUFILE.CPP#L152),
+          [dfu-util](https://sourceforge.net/p/dfu-util/dfu-util/ci/5134687894520780a999c473b7e63565cadf4aac/tree/src/dfu_file.c#l301)
+          and
+          [fwupd](https://github.com/fwupd/fwupd/blob/27be80ac78856aeb297d7ce7b0c6eead6682d6ec/libfwupdplugin/fu-dfu-firmware.c#L253-L264)
+          do.
