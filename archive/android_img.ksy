@@ -11,18 +11,17 @@ doc-ref:
   - https://source.android.com/docs/core/architecture/bootloader/boot-image-header
   - https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/include/bootimg/bootimg.h Git tag "android-17.0.0_r2"
 seq:
-  - id: header
+  - id: magic
+    contents: ANDROID!
+  - id: body
     type:
-      switch-on: _root.header_version
+      switch-on: header_version
       cases:
-        0: header012
-        1: header012
-        2: header012
-        3: header34
-        4: header34
-  - id: boot_signature
-    size: header.as<header34>.header.len_signature
-    if: header_version == 4
+        0: body_v0_v1_v2
+        1: body_v0_v1_v2
+        2: body_v0_v1_v2
+        3: body_v3_v4
+        4: body_v3_v4
 instances:
   header_version:
     pos: 40
@@ -30,10 +29,8 @@ instances:
     valid:
       max: 4
 types:
-  header012:
+  body_v0_v1_v2:
     seq:
-      - id: magic
-        contents: ANDROID!
       - id: kernel
         type: load
       - id: ramdisk
@@ -143,39 +140,31 @@ types:
         value: ((version >> 4) & 0x7f) + 2000
       month:
         value: version & 0xf
-  header34:
+  body_v3_v4:
     seq:
       - id: header
-        type: header34_contents
-        size: 4096
+        size: 4096 - _root.magic._sizeof
+        type: header_v3_v4
       - id: kernel_img
         size: header.len_kernel
-      - id: padding1
-        size: -header.len_kernel % 4096
+      - id: kernel_padding
+        size: (4096 - header.len_kernel % 4096) % 4096
       - id: ramdisk_img
         size: header.len_ramdisk
-      - id: padding2
-        size: -header.len_ramdisk % 4096
-    instances:
-      name:
-        value: '""'
-      cmdline:
-        value: header.cmdline
-      extra_cmdline:
-        value: '""'
-      os_version:
-        value: header.os_version
-  header34_contents:
+      - id: ramdisk_padding
+        size: (4096 - header.len_ramdisk % 4096) % 4096
+      - id: boot_signature
+        size: header.len_signature
+        if: header.header_version > 3
+  header_v3_v4:
     seq:
-      - id: magic
-        contents: ANDROID!
       - id: len_kernel
         type: u4
       - id: len_ramdisk
         type: u4
       - id: os_version
         type: os_version
-      - id: header_size
+      - id: len_header
         type: u4
       - id: reserved
         size: 16
@@ -187,4 +176,4 @@ types:
         encoding: ASCII
       - id: len_signature
         type: u4
-        if: _root.header_version == 4
+        if: header_version > 3
