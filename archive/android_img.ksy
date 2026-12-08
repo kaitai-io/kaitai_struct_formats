@@ -7,6 +7,28 @@ meta:
     - android
   license: CC0-1.0
   endian: le
+doc: |
+  An **Android boot image** contains the kernel and the ramdisk that the
+  bootloader of an Android device loads, together with a header that describes
+  them. Recovery images have the same format, and so do
+  [`init_boot` images](https://source.android.com/docs/core/architecture/partitions/generic-boot),
+  which devices launching with Android 13 or later use for the ramdisk.
+
+  Header versions 0 to 2 have a configurable page size and optional parts, such
+  as a second-stage bootloader or a device tree blob. Versions 3 and 4 use
+  4096-byte pages and drop these optional parts. The device tree blob moved to a
+  separate vendor boot image, which this Kaitai Struct implementation doesn't
+  parse. Version 4 can declare a boot signature in the header.
+
+  For versions 3 and 4, parsing ends where the parts declared in the header end,
+  so the image can be carved out of a partition dump. Data appended after
+  these parts isn't read, for example:
+
+  * the 16 KiB boot signature that Generic Kernel Image (GKI) certification
+    [appends](https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/gki/certify_bootimg.py#79)
+    without declaring it in the header
+  * the footer that Android Verified Boot (AVB) adds at the end of the
+    partition
 doc-ref:
   - https://source.android.com/docs/core/architecture/bootloader/boot-image-header
   - https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/include/bootimg/bootimg.h Git tag "android-17.0.0_r2"
