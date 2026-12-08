@@ -141,6 +141,9 @@ types:
       month:
         value: version & 0xf
   body_v3_v4:
+    doc-ref:
+      - https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/include/bootimg/bootimg.h#218 Git tag "android-17.0.0_r2"
+      - https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/include/bootimg/bootimg.h#324 Git tag "android-17.0.0_r2"
     seq:
       - id: header
         size: 4096 - _root.magic._sizeof
@@ -160,14 +163,23 @@ types:
         size: (4096 - header.len_signature % 4096) % 4096
         if: header.header_version > 3
   header_v3_v4:
+    -orig-id:
+      - boot_img_hdr_v3
+      - boot_img_hdr_v4
+    doc-ref:
+      - https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/include/bootimg/bootimg.h#263 Git tag "android-17.0.0_r2"
+      - https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/include/bootimg/bootimg.h#413 Git tag "android-17.0.0_r2"
     seq:
       - id: len_kernel
+        -orig-id: kernel_size
         type: u4
       - id: len_ramdisk
+        -orig-id: ramdisk_size
         type: u4
       - id: os_version
         type: os_version
       - id: len_header
+        -orig-id: header_size
         type: u4
       - id: reserved
         size: 16
@@ -178,5 +190,6 @@ types:
         size: 1536
         encoding: ASCII
       - id: len_signature
+        -orig-id: signature_size
         type: u4
         if: header_version > 3
