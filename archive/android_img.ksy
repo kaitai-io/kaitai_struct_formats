@@ -9,7 +9,7 @@ meta:
   endian: le
 doc-ref:
   - https://source.android.com/docs/core/architecture/bootloader/boot-image-header
-  - https://android.googlesource.com/platform/system/tools/mkbootimg/+/b4b04c2a965d9b3ce1ebf0442fc8047fe103d4e6/include/bootimg/bootimg.h
+  - https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/include/bootimg/bootimg.h Git tag "android-17.0.0_r2"
 seq:
   - id: header
     type:
