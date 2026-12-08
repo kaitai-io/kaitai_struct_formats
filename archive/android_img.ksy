@@ -159,6 +159,27 @@ types:
       - id: boot_signature
         size: header.len_signature
         if: header.header_version > 3
+        doc: |
+          Boot signature declared in the header.
+
+          In GKI boot images signed with the
+          [deprecated `--gki_signing_*` options](https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/mkbootimg.py#552)
+          of `mkbootimg.py`, the boot signature is an AVB vbmeta image that
+          [certifies](https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/mkbootimg.py#597)
+          the header, the kernel and the ramdisk.
+
+          The header is written and certified before the signature exists, so
+          `mkbootimg.py` declares a
+          [fixed size of 4096 bytes](https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/mkbootimg.py#138)
+          and [fills the rest of the signature with zeros](https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/mkbootimg.py#609).
+
+          `mkbootimg.py` from Android 12 declares these 4096 bytes in
+          [every version 4 image](https://android.googlesource.com/platform/system/tools/mkbootimg/+/865de6aa00d3e8523e832747921fb86f387e1954/mkbootimg.py#129)
+          and [writes only zeros](https://android.googlesource.com/platform/system/tools/mkbootimg/+/865de6aa00d3e8523e832747921fb86f387e1954/mkbootimg.py#580)
+          if no signing key is given, e.g. in TWRP recovery images. Since
+          Android 13, `mkbootimg.py`
+          [declares no boot signature](https://android.googlesource.com/platform/system/tools/mkbootimg/+/6cb944b82c819b691bc21d8228e155f1db07a446/mkbootimg.py#136)
+          in unsigned images.
       - id: boot_signature_padding
         size: (4096 - header.len_signature % 4096) % 4096
         if: header.header_version > 3
@@ -178,6 +199,13 @@ types:
         type: u4
       - id: os_version
         type: os_version
+        doc: |
+          OS version and security patch level, as in versions 0 to 2.
+
+          GKI boot images from Android 13 on set `os_version` to zero, as
+          [documented](https://source.android.com/docs/core/architecture/kernel/gki-android13-5_10-release-builds#boot-image-os-version-spl)
+          for GKI releases. Device builds store the OS version and the security
+          patch level in AVB properties instead.
       - id: len_header
         -orig-id: header_size
         type: u4
