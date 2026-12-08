@@ -156,6 +156,9 @@ types:
       - id: boot_signature
         size: header.len_signature
         if: header.header_version > 3
+      - id: boot_signature_padding
+        size: (4096 - header.len_signature % 4096) % 4096
+        if: header.header_version > 3
   header_v3_v4:
     seq:
       - id: len_kernel
