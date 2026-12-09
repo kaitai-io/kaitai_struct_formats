@@ -37,13 +37,10 @@ seq:
     contents: ANDROID!
   - id: body
     type:
-      switch-on: header_version
+      switch-on: header_version < 3
       cases:
-        0: body_v0_v1_v2
-        1: body_v0_v1_v2
-        2: body_v0_v1_v2
-        3: body_v3_v4
-        4: body_v3_v4
+        true: body_v0_v1_v2
+        _: body_v3_v4
 instances:
   header_version:
     pos: 40
