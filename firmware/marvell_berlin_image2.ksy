@@ -32,7 +32,8 @@ seq:
       switch-on: magic_number
       cases:
         'image_type::code': image_code
-        'image_type::rsa': image_ext_rsa_key_v1
+        'image_type::usb_code': image_code
+        'image_type::rsa_key': image_ext_rsa_key_v1
         'image_type::rsa2k': image_ext_rsa_key_v4(2048)
         'image_type::rsa4k': image_ext_rsa_key_v4(4096)
         'image_type::rsa8k': image_ext_rsa_key_v4(8192)
@@ -258,11 +259,15 @@ types:
 enums:
   image_type:
     0xc0de: code
-    0xa2e1: rsa   # v1
-    0x8f02: rsa2k # v4
-    0x2f04: rsa4k # v4
-    0xed08: rsa8k # v4
+    0xc3bb: usb_code
+    0xda7a: data     # unimplemented
+    0xa2e1: rsa_key  # v1
+    0x8f02: rsa2k    # v4
+    0x2f04: rsa4k    # v4
+    0xed08: rsa8k    # v4
+    0x0050: rsa_root # v4, unimplemented
     0xc237: cust_key
+    0xe76a: sstore   # unimplemented
 
   code_type:
     # From dump() in sign_image_v4
