@@ -160,6 +160,17 @@ types:
         value: ((version >> 4) & 0x7f) + 2000
       month:
         value: version & 0xf
+  padded_part:
+    params:
+      - id: len_data
+        type: u4
+      - id: page_size
+        type: u4
+    seq:
+      - id: data
+        size: len_data
+      - id: padding
+        size: (page_size - len_data % page_size) % page_size
   body_v3_v4:
     doc-ref:
       - https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/include/bootimg/bootimg.h#218 Git tag "android-17.0.0_r2"
@@ -169,15 +180,11 @@ types:
         size: 4096 - _root.magic._sizeof
         type: header_v3_v4
       - id: kernel_img
-        size: header.len_kernel
-      - id: kernel_padding
-        size: (4096 - header.len_kernel % 4096) % 4096
+        type: padded_part(header.len_kernel, 4096)
       - id: ramdisk_img
-        size: header.len_ramdisk
-      - id: ramdisk_padding
-        size: (4096 - header.len_ramdisk % 4096) % 4096
+        type: padded_part(header.len_ramdisk, 4096)
       - id: boot_signature
-        size: header.len_signature
+        type: padded_part(header.len_signature, 4096)
         if: header.header_version > 3
         doc: |
           Boot signature declared in the header.
@@ -200,9 +207,6 @@ types:
           Android 13, `mkbootimg.py`
           [declares no boot signature](https://android.googlesource.com/platform/system/tools/mkbootimg/+/6cb944b82c819b691bc21d8228e155f1db07a446/mkbootimg.py#136)
           in unsigned images.
-      - id: boot_signature_padding
-        size: (4096 - header.len_signature % 4096) % 4096
-        if: header.header_version > 3
   header_v3_v4:
     -orig-id:
       - boot_img_hdr_v3
