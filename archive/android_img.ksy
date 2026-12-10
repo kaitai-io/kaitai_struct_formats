@@ -21,9 +21,9 @@ doc: |
   separate vendor boot image, which this Kaitai Struct implementation doesn't
   parse. Version 4 can declare a boot signature in the header.
 
-  For versions 3 and 4, parsing ends where the parts declared in the header end,
-  so the image can be carved out of a partition dump. Data appended after
-  these parts isn't read, for example:
+  Each part is padded to a whole page. Parsing stops after the padding of the
+  last part that the header declares, so the image can be carved out of a
+  partition dump. Data appended after the image isn't read, for example:
 
   * the 16 KiB boot signature that Generic Kernel Image (GKI) certification
     [appends](https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/gki/certify_bootimg.py#79)
@@ -88,6 +88,20 @@ types:
       - id: dtb
         type: load_long
         if: header_version > 1
+      - id: header_padding
+        size: page_size - _io.pos
+      - id: kernel_img
+        type: padded_part(kernel.size, page_size)
+      - id: ramdisk_img
+        type: padded_part(ramdisk.size, page_size)
+      - id: second_img
+        type: padded_part(second.size, page_size)
+      - id: recovery_dtbo_img
+        type: padded_part(recovery_dtbo.size, page_size)
+        if: header_version > 0
+      - id: dtb_img
+        type: padded_part(dtb.size, page_size)
+        if: header_version > 1
     instances:
       base:
         value: kernel.addr - 0x00008000
@@ -108,25 +122,6 @@ types:
         value: 'dtb.addr > 0 ? dtb.addr - base : 0'
         if: header_version > 1
         doc: dtb offset from base
-      kernel_img:
-        pos: page_size
-        size: kernel.size
-      ramdisk_img:
-        pos: ((page_size + kernel.size + page_size - 1) / page_size) * page_size
-        size: ramdisk.size
-        if: ramdisk.size > 0
-      second_img:
-        pos: ((page_size + kernel.size + ramdisk.size + page_size - 1) / page_size) * page_size
-        size: second.size
-        if: second.size > 0
-      recovery_dtbo_img:
-        pos: recovery_dtbo.offset
-        size: recovery_dtbo.size
-        if: header_version > 0 and recovery_dtbo.size > 0
-      dtb_img:
-        pos: ((page_size + kernel.size + ramdisk.size + second.size + recovery_dtbo.size + page_size - 1) / page_size) * page_size
-        size: dtb.size
-        if: header_version > 1 and dtb.size > 0
   load:
     seq:
       - id: size
