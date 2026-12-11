@@ -107,6 +107,18 @@ types:
         type: padded_part(ramdisk.size, page_size)
       - id: second_img
         type: padded_part(second.size, page_size)
+      - id: recovery_dtbo_offset_check
+        size: 0
+        # Checks that `recovery_dtbo.offset` points here, right after
+        # `second_img`, where `recovery_dtbo_img` is read.
+        valid:
+          # `mkbootimg.py` sets `recovery_dtbo.offset` to the end of the padded
+          # second stage:
+          # https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/mkbootimg.py#96 (Git tag "android-17.0.0_r2")
+          expr: _io.pos == recovery_dtbo.offset
+        # Without a recovery dtbo, `mkbootimg.py` sets the offset to 0:
+        # https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/mkbootimg.py#251 (Git tag "android-17.0.0_r2")
+        if: header_version > 0 and recovery_dtbo.size != 0
       - id: recovery_dtbo_img
         type: padded_part(recovery_dtbo.size, page_size)
         if: header_version > 0
