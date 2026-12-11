@@ -21,6 +21,12 @@ doc: |
   separate vendor boot image, which this Kaitai Struct implementation doesn't
   parse. Version 4 can declare a boot signature in the header.
 
+  Some images use a variant of the version 0 header. In place of the header
+  version, this variant contains the size (`dt_size`) of a device tree image,
+  which is stored after the other parts. Qualcomm's LK bootloader reads this
+  variant if built without the `OSVERSION_IN_BOOTIMAGE` build option, and
+  tools such as `mkbootimg.py` of LineageOS 22.2 (with `--dt`) write it.
+
   Each part is padded to a whole page. Parsing stops after the padding of the
   last part that the header declares, so the image can be carved out of a
   partition dump. Data appended after the image isn't read, for example:
@@ -38,7 +44,7 @@ seq:
     contents: ANDROID!
   - id: body
     type:
-      switch-on: header_version < 3
+      switch-on: header_version < 3 or header_version > 8
       cases:
         true: body_v0_v1_v2
         _: body_v3_v4
@@ -47,7 +53,11 @@ instances:
     pos: 40
     type: u4
     valid:
-      max: 4
+      # Values above 8 are `dt_size` (see `<body_v0_v1_v2>.dt_img`), as in
+      # osm0sis's `unpackbootimg`:
+      # https://github.com/osm0sis/mkbootimg/blob/2375c167cbcb10d1ea2c357b7f0a90625462f9be/unpackbootimg.c#L127 (Git tag "2022.11.09")
+      # Values from 5 to 8 would be unknown header versions.
+      expr: _ <= 4 or _ > 8
 types:
   body_v0_v1_v2:
     seq:
@@ -62,7 +72,15 @@ types:
       - id: page_size
         type: u4
       - id: header_version
+        -orig-id:
+          - header_version
+          - dt_size # in the variant with a device tree image (`dt_img`)
         type: u4
+        doc: |
+          Header version (0, 1 or 2). In the variant with a device tree image
+          (`dt_img`), this field contains the size of that image (`dt_size`)
+          instead. This Kaitai Struct implementation takes values above 8 as
+          such a size.
       - id: os_version
         type: os_version
       - id: name
@@ -92,13 +110,13 @@ types:
           before that, these bytes were part of the padding after the header.
       - id: recovery_dtbo
         type: size_offset
-        if: header_version > 0
+        if: header_version == 1 or header_version == 2
       - id: boot_header_size
         type: u4
-        if: header_version > 0
+        if: header_version == 1 or header_version == 2
       - id: dtb
         type: load_long
-        if: header_version > 1
+        if: header_version == 2
       - id: header_padding
         size: page_size - _io.pos
       - id: kernel_img
@@ -107,10 +125,33 @@ types:
         type: padded_part(ramdisk.size, page_size)
       - id: second_img
         type: padded_part(second.size, page_size)
+      - id: dt_img
+        type: padded_part(header_version, page_size)
+        if: header_version > 8
+        doc: |
+          Device tree image, e.g. a Qualcomm
+          [`QCDT`](https://git.codelinaro.org/clo/la/kernel/lk/-/blob/2fc1e3d6a9a4b89faabbd763e4a662965789f951/platform/msm_shared/include/dev_tree.h#L37)
+          or a Samsung [`DTBH`](https://github.com/LineageOS/android_hardware_samsung/blob/66790eac14548304f400261bdd4fa9659b141a9c/dtbhtool/dtbimg.c#L285)
+          table. For example, the TWRP image
+          [`twrp-3.0.0-0-hima.img`](https://dl.twrp.me/hima/twrp-3.0.0-0-hima.img.html)
+          ([archived image](https://web.archive.org/web/20261211152406/https://dl.twrp.me/hima/twrp-3.0.0-0-hima.img))
+          for the HTC One M9 has a `QCDT` table.
+
+          Images with this field use a variant of the version 0 header, which
+          has the size of the device tree image (`dt_size`) in place of
+          `header_version`. Qualcomm's LK bootloader
+          [declares `dt_size`](https://git.codelinaro.org/clo/la/kernel/lk/-/blob/2fc1e3d6a9a4b89faabbd763e4a662965789f951/app/aboot/bootimg.h#L60-66)
+          when built without `OSVERSION_IN_BOOTIMAGE`, and it
+          [reads the device tree image right after the second stage](https://git.codelinaro.org/clo/la/kernel/lk/-/blob/2fc1e3d6a9a4b89faabbd763e4a662965789f951/app/aboot/aboot.c#L2038).
+          [`mkbootimg.py --dt`](https://github.com/LineageOS/android_system_tools_mkbootimg/blob/68697756a3ad6a2f123534b21ad55b9d4a97f0b5/mkbootimg.py#L222)
+          of LineageOS 22.2 and osm0sis's
+          [`mkbootimg --dt`](https://github.com/osm0sis/mkbootimg/blob/2375c167cbcb10d1ea2c357b7f0a90625462f9be/mkbootimg.c#L446)
+          write this variant.
       - id: recovery_dtbo_offset_check
         size: 0
         # Checks that `recovery_dtbo.offset` points here, right after
-        # `second_img`, where `recovery_dtbo_img` is read.
+        # `second_img`, where `recovery_dtbo_img` is read. (`dt_img` never
+        # occurs together with a recovery dtbo.)
         valid:
           # `mkbootimg.py` sets `recovery_dtbo.offset` to the end of the padded
           # second stage:
@@ -118,13 +159,13 @@ types:
           expr: _io.pos == recovery_dtbo.offset
         # Without a recovery dtbo, `mkbootimg.py` sets the offset to 0:
         # https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/mkbootimg.py#251 (Git tag "android-17.0.0_r2")
-        if: header_version > 0 and recovery_dtbo.size != 0
+        if: (header_version == 1 or header_version == 2) and recovery_dtbo.size != 0
       - id: recovery_dtbo_img
         type: padded_part(recovery_dtbo.size, page_size)
-        if: header_version > 0
+        if: header_version == 1 or header_version == 2
       - id: dtb_img
         type: padded_part(dtb.size, page_size)
-        if: header_version > 1
+        if: header_version == 2
     instances:
       base:
         value: kernel.addr - 0x00008000
@@ -143,7 +184,7 @@ types:
         doc: tags offset from base
       dtb_offset:
         value: 'dtb.addr > 0 ? dtb.addr - base : 0'
-        if: header_version > 1
+        if: header_version == 2
         doc: dtb offset from base
   load:
     seq:
