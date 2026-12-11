@@ -76,9 +76,20 @@ types:
       - id: sha
         size: 32
       - id: extra_cmdline
-        type: strz
         size: 1024
-        encoding: ASCII
+        terminator: 0
+        doc: |
+          Continuation of `cmdline`. Only the bytes before the first null byte
+          are kept, or all 1024 bytes if there is none.
+
+          It's read as bytes and not as text because some images have
+          non-ASCII bytes in this field. For example, TWRP images for the
+          recovery partition of the Barnes & Noble Nook Tablet, such as
+          [`twrp-3.0.0-0-acclaim.img`](https://dl.twrp.me/acclaim/twrp-3.0.0-0-acclaim.img.html)
+          ([archived image](https://web.archive.org/web/20261210185130/https://dl.twrp.me/acclaim/twrp-3.0.0-0-acclaim.img)),
+          have 1024 `FF` bytes in this field. The field was
+          [added in 2013](https://android.googlesource.com/platform/system/core/+/d35ce3563b4d86702cec4c8f7031fb8a1c55cac2%5E%21/);
+          before that, these bytes were part of the padding after the header.
       - id: recovery_dtbo
         type: size_offset
         if: header_version > 0
