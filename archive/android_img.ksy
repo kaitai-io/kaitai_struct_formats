@@ -98,6 +98,10 @@ types:
           # `page_size` without a check, but this `valid` helps to reject false
           # `ANDROID!` matches when carving.
           any-of: [2048, 4096, 8192, 16384, 32768, 65536, 131072]
+        doc: |
+          The header and each part start at a multiple of the page size, as
+          the [comment in `bootimg.h`](https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/include/bootimg/bootimg.h#69)
+          says ("all entities are page_size aligned in flash").
       - id: header_version
         -orig-id:
           - header_version
@@ -110,6 +114,15 @@ types:
           such a size.
       - id: os_version
         type: os_version
+        doc: |
+          OS version (`major`.`minor`.`patch`) and security patch level
+          (`year`-`month`), packed into 32 bits as the
+          [comment in `bootimg.h`](https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/include/bootimg/bootimg.h#99)
+          describes.
+
+          `os_version` is zero if `mkbootimg.py` is given neither an OS
+          version nor a patch level (both
+          [default to 0](https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/mkbootimg.py#528)).
       - id: name
         size: 16
         type: strz
@@ -120,6 +133,18 @@ types:
         encoding: ASCII
       - id: id
         size: 32
+        doc: |
+          AOSP's `mkbootimg.py`
+          [stores a SHA-1 hash](https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/mkbootimg.py#229)
+          of all parts and their sizes in this field. The hash is padded with
+          zeros to 32 bytes.
+
+          Other tools may store something else. The
+          [comment in `bootimg.h`](https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/include/bootimg/bootimg.h#121)
+          lists "timestamp / checksum / sha1 / etc", and osm0sis's `mkbootimg`
+          can store a
+          [SHA-256 hash](https://github.com/osm0sis/mkbootimg/blob/2375c167cbcb10d1ea2c357b7f0a90625462f9be/mkbootimg.c#L150)
+          instead.
       - id: extra_cmdline
         size: 1024
         terminator: 0
@@ -200,6 +225,12 @@ types:
       - id: recovery_dtbo_img
         type: padded_part(len_recovery_dtbo, page_size)
         if: header_version == 1 or header_version == 2
+        doc: |
+          Recovery DTBO or ACPIO image: a device tree or ACPI overlay image.
+          Recovery images of non-A/B devices need it, as the
+          [comment in `bootimg.h`](https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/include/bootimg/bootimg.h#157)
+          says. When such a device boots into recovery, the bootloader
+          [can load this overlay](https://source.android.com/docs/core/architecture/bootloader/recovery-images).
       - id: dtb_img
         type: padded_part(len_dtb, page_size)
         if: header_version == 2
