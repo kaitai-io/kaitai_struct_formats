@@ -111,12 +111,12 @@ types:
       - id: os_version
         type: os_version
       - id: name
-        type: strz
         size: 16
+        type: strz
         encoding: ASCII
       - id: cmdline
-        type: strz
         size: 512
+        type: strz
         encoding: ASCII
       - id: id
         size: 32
@@ -296,8 +296,8 @@ types:
       - id: header_version
         type: u4
       - id: cmdline
-        type: strz
         size: 1536
+        type: strz
         encoding: ASCII
       - id: len_signature
         -orig-id: signature_size
