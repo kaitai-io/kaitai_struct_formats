@@ -71,6 +71,19 @@ types:
         type: u4
       - id: page_size
         type: u4
+        valid:
+          # Powers of two from 2048 to 131072. AOSP's `mkbootimg.py`
+          # (android-17.0.0_r2)
+          # [writes](https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/mkbootimg.py#537)
+          # 2048 to 16384, and osm0sis's `mkbootimg` (2022.11.09)
+          # [writes](https://github.com/osm0sis/mkbootimg/blob/2375c167cbcb10d1ea2c357b7f0a90625462f9be/mkbootimg.c#L332-L336)
+          # up to 131072.
+          #
+          # AOSP's `unpack_bootimg.py` (android-17.0.0_r2)
+          # [reads](https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/unpack_bootimg.py#201)
+          # `page_size` without a check, but this `valid` helps to reject false
+          # `ANDROID!` matches when carving.
+          any-of: [2048, 4096, 8192, 16384, 32768, 65536, 131072]
       - id: header_version
         -orig-id:
           - header_version
