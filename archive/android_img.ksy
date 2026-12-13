@@ -66,13 +66,22 @@ instances:
 types:
   body_v0_v1_v2:
     seq:
-      - id: kernel
-        type: load
-      - id: ramdisk
-        type: load
-      - id: second
-        type: load
-      - id: tags_load
+      - id: len_kernel
+        -orig-id: kernel_size
+        type: u4
+      - id: kernel_addr
+        type: u4
+      - id: len_ramdisk
+        -orig-id: ramdisk_size
+        type: u4
+      - id: ramdisk_addr
+        type: u4
+      - id: len_second
+        -orig-id: second_size
+        type: u4
+      - id: second_addr
+        type: u4
+      - id: tags_addr
         type: u4
       - id: page_size
         type: u4
@@ -109,7 +118,7 @@ types:
         type: strz
         size: 512
         encoding: ASCII
-      - id: sha
+      - id: id
         size: 32
       - id: extra_cmdline
         size: 1024
@@ -126,23 +135,33 @@ types:
           have 1024 `FF` bytes in this field. The field was
           [added in 2013](https://android.googlesource.com/platform/system/core/+/d35ce3563b4d86702cec4c8f7031fb8a1c55cac2%5E%21/);
           before that, these bytes were part of the padding after the header.
-      - id: recovery_dtbo
-        type: size_offset
-        if: header_version == 1 or header_version == 2
-      - id: boot_header_size
+      - id: len_recovery_dtbo
+        -orig-id: recovery_dtbo_size
         type: u4
         if: header_version == 1 or header_version == 2
-      - id: dtb
-        type: load_long
+      - id: ofs_recovery_dtbo
+        -orig-id: recovery_dtbo_offset
+        type: u8
+        if: header_version == 1 or header_version == 2
+      - id: len_header
+        -orig-id: header_size
+        type: u4
+        if: header_version == 1 or header_version == 2
+      - id: len_dtb
+        -orig-id: dtb_size
+        type: u4
+        if: header_version == 2
+      - id: dtb_addr
+        type: u8
         if: header_version == 2
       - id: header_padding
         size: page_size - _io.pos
       - id: kernel_img
-        type: padded_part(kernel.size, page_size)
+        type: padded_part(len_kernel, page_size)
       - id: ramdisk_img
-        type: padded_part(ramdisk.size, page_size)
+        type: padded_part(len_ramdisk, page_size)
       - id: second_img
-        type: padded_part(second.size, page_size)
+        type: padded_part(len_second, page_size)
       - id: dt_img
         type: padded_part(header_version, page_size)
         if: header_version > 8
@@ -167,41 +186,23 @@ types:
           write this variant.
       - id: recovery_dtbo_offset_check
         size: 0
-        # Checks that `recovery_dtbo.offset` points here, right after
+        # Checks that `ofs_recovery_dtbo` points here, right after
         # `second_img`, where `recovery_dtbo_img` is read. (`dt_img` never
         # occurs together with a recovery dtbo.)
         valid:
-          # `mkbootimg.py` sets `recovery_dtbo.offset` to the end of the padded
+          # `mkbootimg.py` sets `ofs_recovery_dtbo` to the end of the padded
           # second stage:
           # https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/mkbootimg.py#96 (Git tag "android-17.0.0_r2")
-          expr: _io.pos == recovery_dtbo.offset
-        # Without a recovery dtbo, `mkbootimg.py` sets the offset to 0:
+          expr: _io.pos == ofs_recovery_dtbo
+        # Without a recovery dtbo, `mkbootimg.py` sets `ofs_recovery_dtbo` to 0:
         # https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/mkbootimg.py#251 (Git tag "android-17.0.0_r2")
-        if: (header_version == 1 or header_version == 2) and recovery_dtbo.size != 0
+        if: (header_version == 1 or header_version == 2) and len_recovery_dtbo != 0
       - id: recovery_dtbo_img
-        type: padded_part(recovery_dtbo.size, page_size)
+        type: padded_part(len_recovery_dtbo, page_size)
         if: header_version == 1 or header_version == 2
       - id: dtb_img
-        type: padded_part(dtb.size, page_size)
+        type: padded_part(len_dtb, page_size)
         if: header_version == 2
-  load:
-    seq:
-      - id: size
-        type: u4
-      - id: addr
-        type: u4
-  load_long:
-    seq:
-      - id: size
-        type: u4
-      - id: addr
-        type: u8
-  size_offset:
-    seq:
-      - id: size
-        type: u4
-      - id: offset
-        type: u8
   os_version:
     seq:
       - id: version
