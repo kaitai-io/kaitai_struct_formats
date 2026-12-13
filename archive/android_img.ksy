@@ -2,6 +2,11 @@ meta:
   id: android_img
   title: Android Boot Image
   file-extension: img
+  xref:
+    wikidata:
+      # Two items for the same format
+      - Q27979336
+      - Q105857958
   tags:
     - archive
     - android
