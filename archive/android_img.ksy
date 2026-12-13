@@ -179,26 +179,6 @@ types:
       - id: dtb_img
         type: padded_part(dtb.size, page_size)
         if: header_version == 2
-    instances:
-      base:
-        value: kernel.addr - 0x00008000
-        doc: base loading address
-      kernel_offset:
-        value: kernel.addr - base
-        doc: kernel offset from base
-      ramdisk_offset:
-        value: 'ramdisk.addr > 0 ? ramdisk.addr - base : 0'
-        doc: ramdisk offset from base
-      second_offset:
-        value: 'second.addr > 0 ? second.addr - base : 0'
-        doc: 2nd bootloader offset from base
-      tags_offset:
-        value: tags_load - base
-        doc: tags offset from base
-      dtb_offset:
-        value: 'dtb.addr > 0 ? dtb.addr - base : 0'
-        if: header_version == 2
-        doc: dtb offset from base
   load:
     seq:
       - id: size
