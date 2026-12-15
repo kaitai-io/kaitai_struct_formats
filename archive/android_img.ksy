@@ -120,8 +120,8 @@ types:
           [comment in `bootimg.h`](https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/include/bootimg/bootimg.h#99)
           describes.
 
-          `os_version` is zero if `mkbootimg.py` is given neither an OS
-          version nor a patch level (both
+          All bits of `os_version` are zero if `mkbootimg.py` is given neither
+          an OS version nor a patch level (both
           [default to 0](https://android.googlesource.com/platform/system/tools/mkbootimg/+/9347fe9841edf51f8386c55a9ef9b6af457c2b9f/mkbootimg.py#528)).
       - id: name
         size: 16
@@ -235,20 +235,22 @@ types:
         type: padded_part(len_dtb, page_size)
         if: header_version == 2
   os_version:
+    meta:
+      bit-endian: le
     seq:
-      - id: version
-        type: u4
+      - id: month
+        type: b4
+      - id: year_minus_2000
+        type: b7
+      - id: patch
+        type: b7
+      - id: minor
+        type: b7
+      - id: major
+        type: b7
     instances:
-      major:
-        value: (version >> 25) & 0x7f
-      minor:
-        value: (version >> 18) & 0x7f
-      patch:
-        value: (version >> 11) & 0x7f
       year:
-        value: ((version >> 4) & 0x7f) + 2000
-      month:
-        value: version & 0xf
+        value: 2000 + year_minus_2000
   padded_part:
     params:
       - id: len_data
@@ -315,7 +317,8 @@ types:
         doc: |
           OS version and security patch level, as in versions 0 to 2.
 
-          GKI boot images from Android 13 on set `os_version` to zero, as
+          GKI boot images from Android 13 on set all bits of `os_version` to
+          zero, as
           [documented](https://source.android.com/docs/core/architecture/kernel/gki-android13-5_10-release-builds#boot-image-os-version-spl)
           for GKI releases. Device builds store the OS version and the security
           patch level in AVB properties instead.
