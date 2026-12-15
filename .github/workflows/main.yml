@@ -15,6 +15,9 @@ permissions: {}
 jobs:
   build:
     runs-on: ubuntu-latest
+    # The job normally takes less than 5 minutes (as of December 2026), so if it
+    # takes twice as long, something is probably wrong.
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
