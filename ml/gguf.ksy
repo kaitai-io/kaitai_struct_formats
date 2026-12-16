@@ -18,7 +18,7 @@ doc: |
   A GGUF file consists of a header with metadata as key-value pairs (model
   architecture, hyperparameters, tokenizer, etc.), a description of each
   tensor (name, dimensions, type and offset), and finally the tensor data.
-doc-ref: https://github.com/ggml-org/ggml/blob/a05c9922613c6a2230dbb1d0de679519ecafb4f0/docs/gguf.md Git tag "v0.27.0"
+doc-ref: https://github.com/ggml-org/ggml/blob/1b7fc2e968acd728a254926a97e673ce375e0942/docs/gguf.md Git tag "v1.3.0"
 seq:
   - id: magic
     contents: GGUF
@@ -30,7 +30,7 @@ instances:
     pos: 4
     type: u4le
   is_big_endian:
-    # https://github.com/ggml-org/ggml/blob/a05c9922613c6a2230dbb1d0de679519ecafb4f0/src/gguf.cpp#L499-L509 (Git tag "v0.27.0")
+    # https://github.com/ggml-org/ggml/blob/1b7fc2e968acd728a254926a97e673ce375e0942/src/gguf.cpp#L481-L491 (Git tag "v1.3.0")
     value: version_le & 0xffff == 0
   len_file:
     value: |
@@ -62,7 +62,7 @@ types:
       - id: version
         type: u4
         valid:
-          # https://github.com/ggml-org/ggml/blob/a05c9922613c6a2230dbb1d0de679519ecafb4f0/src/gguf.cpp#L494-L519 (Git tag "v0.27.0")
+          # https://github.com/ggml-org/ggml/blob/1b7fc2e968acd728a254926a97e673ce375e0942/src/gguf.cpp#L476-L501 (Git tag "v1.3.0")
           min: 2
           max: 3
         doc: |
@@ -80,8 +80,8 @@ types:
         repeat: expr
         repeat-expr: num_kv_pairs
         doc: |
-          Key-value pairs. ggml (v0.27.0)
-          [rejects](https://github.com/ggml-org/ggml/blob/a05c9922613c6a2230dbb1d0de679519ecafb4f0/src/gguf.cpp#L575-L578)
+          Key-value pairs. ggml (v1.3.0)
+          [rejects](https://github.com/ggml-org/ggml/blob/1b7fc2e968acd728a254926a97e673ce375e0942/src/gguf.cpp#L561-L564)
           duplicate keys, but this Kaitai Struct implementation can't detect
           them. If there are multiple `general.alignment` keys, the last one is
           used for the `alignment` value instance.
@@ -90,14 +90,14 @@ types:
         repeat: expr
         repeat-expr: num_tensor_infos
         doc: |
-          Tensor metadata. ggml (v0.27.0)
-          [rejects](https://github.com/ggml-org/ggml/blob/a05c9922613c6a2230dbb1d0de679519ecafb4f0/src/gguf.cpp#L664-L669)
+          Tensor metadata. ggml (v1.3.0)
+          [rejects](https://github.com/ggml-org/ggml/blob/1b7fc2e968acd728a254926a97e673ce375e0942/src/gguf.cpp#L655-L660)
           duplicate tensor names, but this Kaitai Struct implementation can't
           detect them.
       - id: padding
         size: (alignment - _io.pos % alignment) % alignment
         if: num_tensor_infos != 0
-        doc-ref: https://github.com/ggml-org/ggml/blob/a05c9922613c6a2230dbb1d0de679519ecafb4f0/src/gguf.cpp#L780-L785 Git tag "v0.27.0"
+        doc-ref: https://github.com/ggml-org/ggml/blob/1b7fc2e968acd728a254926a97e673ce375e0942/src/gguf.cpp#L776-L781 Git tag "v1.3.0"
       - size: 0
         if: ofs_tensor_data < 0
     instances:
@@ -113,12 +113,12 @@ types:
         doc: |
           Global alignment - from the `general.alignment` key, or 32 if there's no
           such key.
-        doc-ref: https://github.com/ggml-org/ggml/blob/a05c9922613c6a2230dbb1d0de679519ecafb4f0/src/gguf.cpp#L622-L630 Git tag "v0.27.0"
+        doc-ref: https://github.com/ggml-org/ggml/blob/1b7fc2e968acd728a254926a97e673ce375e0942/src/gguf.cpp#L608-L616 Git tag "v1.3.0"
 
     types:
       gguf_value:
         -orig-id: gguf_metadata_value_t
-        doc-ref: https://github.com/ggml-org/ggml/blob/a05c9922613c6a2230dbb1d0de679519ecafb4f0/docs/gguf.md?plain=1#L239-L260 Git tag "v0.27.0"
+        doc-ref: https://github.com/ggml-org/ggml/blob/1b7fc2e968acd728a254926a97e673ce375e0942/docs/gguf.md?plain=1#L245-L266 Git tag "v1.3.0"
         -webide-representation: '{value}'
         params:
           - id: type
@@ -145,7 +145,7 @@ types:
 
       gguf_kv:
         -orig-id: gguf_metadata_kv_t
-        doc-ref: https://github.com/ggml-org/ggml/blob/a05c9922613c6a2230dbb1d0de679519ecafb4f0/docs/gguf.md?plain=1#L262-L275 Git tag "v0.27.0"
+        doc-ref: https://github.com/ggml-org/ggml/blob/1b7fc2e968acd728a254926a97e673ce375e0942/docs/gguf.md?plain=1#L268-L281 Git tag "v1.3.0"
         -webide-representation: '{key}: {value}'
         params:
           - id: prev_alignment
@@ -154,20 +154,20 @@ types:
           - id: key
             type: gguf_str
             valid:
-              # https://github.com/ggml-org/ggml/blob/a05c9922613c6a2230dbb1d0de679519ecafb4f0/src/gguf.cpp#L571-L574 (Git tag "v0.27.0")
+              # https://github.com/ggml-org/ggml/blob/1b7fc2e968acd728a254926a97e673ce375e0942/src/gguf.cpp#L553-L556 (Git tag "v1.3.0")
               expr: _.len_value != 0
             -affected-by: 1260 # this `valid/expr` doesn't compile in C++11
           - id: type
             type: u4
             enum: gguf_type
             valid:
-              # https://github.com/ggml-org/ggml/blob/a05c9922613c6a2230dbb1d0de679519ecafb4f0/src/gguf.cpp#L593-L612 (Git tag "v0.27.0")
+              # https://github.com/ggml-org/ggml/blob/1b7fc2e968acd728a254926a97e673ce375e0942/src/gguf.cpp#L579-L598 (Git tag "v1.3.0")
               in-enum: true
           - id: value
             type: gguf_value(type)
             valid:
               # `general.alignment` must be a `uint32` and a power of 2:
-              # https://github.com/ggml-org/ggml/blob/a05c9922613c6a2230dbb1d0de679519ecafb4f0/src/gguf.cpp#L622-L636 (Git tag "v0.27.0")
+              # https://github.com/ggml-org/ggml/blob/1b7fc2e968acd728a254926a97e673ce375e0942/src/gguf.cpp#L608-L622 (Git tag "v1.3.0")
               expr: |
                 key.value == "general.alignment"
                   ? (
@@ -186,7 +186,7 @@ types:
 
       gguf_str:
         -orig-id: gguf_string_t
-        doc-ref: https://github.com/ggml-org/ggml/blob/a05c9922613c6a2230dbb1d0de679519ecafb4f0/docs/gguf.md?plain=1#L232-L237 Git tag "v0.27.0"
+        doc-ref: https://github.com/ggml-org/ggml/blob/1b7fc2e968acd728a254926a97e673ce375e0942/docs/gguf.md?plain=1#L238-L243 Git tag "v1.3.0"
         -webide-representation: '"{value}"'
         seq:
           - id: len_value
@@ -198,9 +198,9 @@ types:
 
       gguf_array:
         doc: |
-          Nested arrays are supported. Although ggml (v0.27.0) doesn't support them,
+          Nested arrays are supported. Although ggml (v1.3.0) doesn't support them,
           they are explicitly allowed by `gguf.md` - see
-          <https://github.com/ggml-org/ggml/blob/a05c9922613c6a2230dbb1d0de679519ecafb4f0/docs/gguf.md?plain=1#L221>.
+          <https://github.com/ggml-org/ggml/blob/1b7fc2e968acd728a254926a97e673ce375e0942/docs/gguf.md?plain=1#L227>.
         -webide-representation: '{num_elems:dec} elements'
         seq:
           - id: type
@@ -208,7 +208,7 @@ types:
             enum: gguf_type
             valid:
               # Like ggml, except that nested arrays are allowed (see the `doc` above):
-              # https://github.com/ggml-org/ggml/blob/a05c9922613c6a2230dbb1d0de679519ecafb4f0/src/gguf.cpp#L593-L612 (Git tag "v0.27.0")
+              # https://github.com/ggml-org/ggml/blob/1b7fc2e968acd728a254926a97e673ce375e0942/src/gguf.cpp#L579-L598 (Git tag "v1.3.0")
               in-enum: true
           - id: num_elems
             type: u8
@@ -227,12 +227,12 @@ types:
             valid:
               # ggml doesn't check this, but `gguf.md` says that anything other than
               # 0 or 1 is invalid:
-              # https://github.com/ggml-org/ggml/blob/a05c9922613c6a2230dbb1d0de679519ecafb4f0/docs/gguf.md?plain=1#L213-L216 (Git tag "v0.27.0")
+              # https://github.com/ggml-org/ggml/blob/1b7fc2e968acd728a254926a97e673ce375e0942/docs/gguf.md?plain=1#L219-L222 (Git tag "v1.3.0")
               max: 1
         instances:
           value:
             value: value_raw != 0
-            doc-ref: https://github.com/ggml-org/ggml/blob/a05c9922613c6a2230dbb1d0de679519ecafb4f0/src/gguf.cpp#L321 Git tag "v0.27.0"
+            doc-ref: https://github.com/ggml-org/ggml/blob/1b7fc2e968acd728a254926a97e673ce375e0942/src/gguf.cpp#L321 Git tag "v1.3.0"
 
       gguf_uint8:
         # This type is used as a work-around for languages (like C++)
@@ -316,7 +316,7 @@ types:
 
       gguf_tensor_info:
         -orig-id: gguf_tensor_info_t
-        doc-ref: https://github.com/ggml-org/ggml/blob/a05c9922613c6a2230dbb1d0de679519ecafb4f0/docs/gguf.md?plain=1#L305-L325 Git tag "v0.27.0"
+        doc-ref: https://github.com/ggml-org/ggml/blob/1b7fc2e968acd728a254926a97e673ce375e0942/docs/gguf.md?plain=1#L311-L331 Git tag "v1.3.0"
         -webide-representation: '{name}: {type}[{dump_dims}]'
         params:
           - id: expected_offset
@@ -325,20 +325,20 @@ types:
           - id: name
             type: gguf_str
             valid:
-              # https://github.com/ggml-org/ggml/blob/a05c9922613c6a2230dbb1d0de679519ecafb4f0/src/gguf.cpp#L657-L661 (Git tag "v0.27.0")
+              # https://github.com/ggml-org/ggml/blob/1b7fc2e968acd728a254926a97e673ce375e0942/src/gguf.cpp#L648-L652 (Git tag "v1.3.0")
               expr: _.len_value < 64
             -affected-by: 1260 # this `valid/expr` doesn't compile in C++11
           - id: num_dims
             type: u4
             valid:
-              # https://github.com/ggml-org/ggml/blob/a05c9922613c6a2230dbb1d0de679519ecafb4f0/src/gguf.cpp#L679-L684 (Git tag "v0.27.0")
+              # https://github.com/ggml-org/ggml/blob/1b7fc2e968acd728a254926a97e673ce375e0942/src/gguf.cpp#L670-L675 (Git tag "v1.3.0")
               max: 4
           - id: dims
             type: s8
             valid:
               # ggml reads them as `int64_t` too (even though `gguf.md` says
               # `uint64_t`) and rejects negative ones:
-              # https://github.com/ggml-org/ggml/blob/a05c9922613c6a2230dbb1d0de679519ecafb4f0/src/gguf.cpp#L691-L697 (Git tag "v0.27.0")
+              # https://github.com/ggml-org/ggml/blob/1b7fc2e968acd728a254926a97e673ce375e0942/src/gguf.cpp#L682-L688 (Git tag "v1.3.0")
               min: 0
             repeat: expr
             repeat-expr: num_dims
@@ -361,7 +361,7 @@ types:
             type: u8
             # Each tensor's data must start right where the previous tensor's padded
             # data ends (the first tensor's data offset must be 0), as in ggml:
-            # https://github.com/ggml-org/ggml/blob/a05c9922613c6a2230dbb1d0de679519ecafb4f0/src/gguf.cpp#L790-L820 (Git tag "v0.27.0")
+            # https://github.com/ggml-org/ggml/blob/1b7fc2e968acd728a254926a97e673ce375e0942/src/gguf.cpp#L786-L816 (Git tag "v1.3.0")
             valid: expected_offset
             doc: Offset of the tensor's data, relative to `_parent.ofs_tensor_data`
         instances:
@@ -438,10 +438,10 @@ types:
             doc: |
               Padding after the data. ggml requires it even after the last tensor
               when reading the tensor data.
-            doc-ref: https://github.com/ggml-org/ggml/blob/a05c9922613c6a2230dbb1d0de679519ecafb4f0/src/gguf.cpp#L884-L893 Git tag "v0.27.0"
+            doc-ref: https://github.com/ggml-org/ggml/blob/1b7fc2e968acd728a254926a97e673ce375e0942/src/gguf.cpp#L880-L889 Git tag "v1.3.0"
 
 enums:
-  # https://github.com/ggml-org/ggml/blob/a05c9922613c6a2230dbb1d0de679519ecafb4f0/include/gguf.h#L53-L68 (Git tag "v0.27.0")
+  # https://github.com/ggml-org/ggml/blob/1b7fc2e968acd728a254926a97e673ce375e0942/include/gguf.h#L54-L69 (Git tag "v1.3.0")
   gguf_type:
     0: uint8
     1: int8
