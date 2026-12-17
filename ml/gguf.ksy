@@ -346,15 +346,14 @@ types:
             type: u4
             enum: ggml_type
             valid:
-              # ggml accepts only types it can still read (`num_elements_per_block`
-              # must not be 0), and only rows consisting of whole blocks:
-              # https://github.com/ggml-org/ggml/blob/a05c9922613c6a2230dbb1d0de679519ecafb4f0/src/gguf.cpp#L729-L746 (Git tag "v0.27.0")
+              # ggml rejects unknown and removed types (`num_elements_per_block` must not
+              # be 0) and rows that don't consist of whole blocks:
+              # https://github.com/ggml-org/ggml/blob/1b7fc2e968acd728a254926a97e673ce375e0942/src/gguf.cpp#L724-L742 (Git tag "v1.3.0")
               #
               # Unlike ggml, this also accepts three types that ggml no longer
               # supports, because files with them exist (see `num_elements_per_block`
               # below).
               expr: |
-                _.to_i < 43 and
                 num_elements_per_block != 0 and
                 (num_dims > 0 ? dims[0] : 1) % num_elements_per_block == 0
           - id: offset
@@ -386,7 +385,7 @@ types:
             -affected-by: 1333 # the cast can be removed once this is resolved
           # `num_elements_per_block` and `len_block` are the `.blck_size` and
           # `.type_size` fields of `type_traits[type]` in ggml, see
-          # https://github.com/ggml-org/ggml/blob/a05c9922613c6a2230dbb1d0de679519ecafb4f0/src/ggml.c#L643-L957 (Git tag "v0.27.0")
+          # https://github.com/ggml-org/ggml/blob/1b7fc2e968acd728a254926a97e673ce375e0942/src/ggml.c#L641-L971 (Git tag "v1.3.0")
           #
           # In ggml, both fields are 0 for all removed types. This is also the case
           # here, except for `ggml_type::q4_0_4_4`, `ggml_type::q4_0_4_8` and
@@ -394,26 +393,32 @@ types:
           # have the same values as `ggml_type::q4_0`, see the last llama.cpp version
           # that supported them, released in December 2024:
           # https://github.com/ggml-org/llama.cpp/blob/c2a16c0bdbe2e51adf318918bad82f0c3e3d6f3b/ggml/src/ggml.c#L791-L817 (Git tag "b4281")
+          #
+          # `num_elements_per_block` is also 0 for unknown types, so that the `valid`
+          # of `type` rejects them.
           num_elements_per_block:
             -orig-id: blck_size
             value: |
+              type == ggml_type::ptq1_0 ? 128 :
+              type.to_i >= 44 ? 0 :
               [
                 1, 1, 32, 32, 0, 0, 32, 32, 32, 32,
                 256, 256, 256, 256, 256, 256, 256, 256, 256, 256,
                 32, 256, 256, 256, 1, 1, 1, 1, 1, 256,
                 1, 32, 32, 32, 256, 256, 0, 0, 0, 32,
-                64, 128, 64
+                64, 128, 64, 1
               ][type.to_i]
             doc: Number of elements in a block
           len_block:
             -orig-id: type_size
             value: |
+              type == ggml_type::ptq1_0 ? 28 :
               [
                 4, 2, 18, 20, 0, 0, 22, 24, 34, 36,
                 84, 110, 144, 176, 210, 292, 66, 74, 98, 50,
                 18, 110, 82, 136, 1, 2, 4, 8, 8, 56,
                 2, 18, 18, 18, 54, 66, 0, 0, 0, 17,
-                36, 18, 18
+                36, 18, 18, 1
               ][type.to_i]
             doc: Size of a block in bytes
           num_blocks:
@@ -457,7 +462,7 @@ enums:
     11: int64
     12: float64
 
-  # https://github.com/ggml-org/ggml/blob/a05c9922613c6a2230dbb1d0de679519ecafb4f0/include/ggml.h#L389-L434 (Git tag "v0.27.0")
+  # https://github.com/ggml-org/ggml/blob/1b7fc2e968acd728a254926a97e673ce375e0942/include/ggml.h#L218-L265 (Git tag "v1.3.0")
   ggml_type:
     0: f32
     1: f16
@@ -557,3 +562,17 @@ enums:
     40: nvfp4
     41: q1_0
     42: q2_0
+    43:
+      id: f8_e4m3
+      doc: |
+        8-bit floating-point numbers (1 byte per element).
+
+        In July 2026, when ggml didn't have this type yet, two forks of llama.cpp
+        used the number 43 for a different type. Its blocks consist of a 2-byte
+        scale and 32 one-byte elements, like those of `ggml_type::q8_0`. Like
+        ggml, this Kaitai Struct implementation rejects files with the forks'
+        type, e.g.
+        [`qwen2.5-1.5b-e4m3.gguf`](https://huggingface.co/RapidMark/Qwen2.5-1.5B-E4M3-GGUF/blob/e7bec03be3395978449dbac850f63b220db419de/qwen2.5-1.5b-e4m3.gguf),
+        because the tensor sizes calculated with 1 byte per element don't agree
+        with the tensor offsets stored in these files.
+    143: ptq1_0
