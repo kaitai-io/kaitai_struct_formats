@@ -565,7 +565,19 @@ enums:
     39: mxfp4
     40: nvfp4
     41: q1_0
-    42: q2_0
+    42:
+      id: q2_0
+      doc: |
+        2-bit quantization. Each block consists of a 2-byte scale and 64 elements
+        of 2 bits each.
+
+        Before ggml had this type, PrismML's fork of llama.cpp used the number
+        42 for what is now `ggml_type::pq2_0` (128 elements per block). Some
+        files published by PrismML still have the old number, e.g.
+        [`Ternary-Bonsai-1.7B-Q2_0.gguf`](https://huggingface.co/prism-ml/Ternary-Bonsai-1.7B-gguf/blob/40e40ecfe50bdfab51628042b1f8f4e97f08acd0/Ternary-Bonsai-1.7B-Q2_0.gguf).
+        Like ggml, this Kaitai Struct implementation rejects such files, because
+        the tensor sizes calculated with the block size of `ggml_type::q2_0`
+        don't agree with the tensor offsets stored in these files.
     43:
       id: f8_e4m3
       doc: |
