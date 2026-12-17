@@ -350,9 +350,9 @@ types:
               # be 0) and rows that don't consist of whole blocks:
               # https://github.com/ggml-org/ggml/blob/1b7fc2e968acd728a254926a97e673ce375e0942/src/gguf.cpp#L724-L742 (Git tag "v1.3.0")
               #
-              # Unlike ggml, this also accepts three types that ggml no longer
-              # supports, because files with them exist (see `num_elements_per_block`
-              # below).
+              # This also accepts four types that ggml rejects, because files with them
+              # exist: three that ggml no longer supports, and `ggml_type::pq2_0`, which
+              # was never part of ggml (see `num_elements_per_block` below).
               expr: |
                 num_elements_per_block != 0 and
                 (num_dims > 0 ? dims[0] : 1) % num_elements_per_block == 0
@@ -394,12 +394,15 @@ types:
           # that supported them, released in December 2024:
           # https://github.com/ggml-org/llama.cpp/blob/c2a16c0bdbe2e51adf318918bad82f0c3e3d6f3b/ggml/src/ggml.c#L791-L817 (Git tag "b4281")
           #
+          # `ggml_type::pq2_0` comes from PrismML's fork of llama.cpp, see
+          # https://github.com/PrismML-Eng/llama.cpp/blob/cefef7c9d1415814ef2d00ca721ee1b8a6984d55/ggml/src/ggml-common.h#L211-L219 (Git tag "prism-b12368-cefef7c")
+          #
           # `num_elements_per_block` is also 0 for unknown types, so that the `valid`
           # of `type` rejects them.
           num_elements_per_block:
             -orig-id: blck_size
             value: |
-              type == ggml_type::ptq1_0 ? 128 :
+              type == ggml_type::pq2_0 or type == ggml_type::ptq1_0 ? 128 :
               type.to_i >= 44 ? 0 :
               [
                 1, 1, 32, 32, 0, 0, 32, 32, 32, 32,
@@ -412,6 +415,7 @@ types:
           len_block:
             -orig-id: type_size
             value: |
+              type == ggml_type::pq2_0 ? 34 :
               type == ggml_type::ptq1_0 ? 28 :
               [
                 4, 2, 18, 20, 0, 0, 22, 24, 34, 36,
@@ -575,4 +579,14 @@ enums:
         [`qwen2.5-1.5b-e4m3.gguf`](https://huggingface.co/RapidMark/Qwen2.5-1.5B-E4M3-GGUF/blob/e7bec03be3395978449dbac850f63b220db419de/qwen2.5-1.5b-e4m3.gguf),
         because the tensor sizes calculated with 1 byte per element don't agree
         with the tensor offsets stored in these files.
+    142:
+      id: pq2_0
+      doc: |
+        Variant of `ggml_type::q2_0` with 128 elements per block instead of 64.
+
+        Comes from PrismML's fork of llama.cpp and was never part of ggml. ggml
+        rejects this type, but this Kaitai Struct implementation accepts it,
+        because files with it exist, e.g.
+        [`Ternary-Bonsai-1.7B-PQ2_0.gguf`](https://huggingface.co/prism-ml/Ternary-Bonsai-1.7B-gguf/blob/40e40ecfe50bdfab51628042b1f8f4e97f08acd0/Ternary-Bonsai-1.7B-PQ2_0.gguf).
+      doc-ref: https://github.com/PrismML-Eng/llama.cpp/blob/cefef7c9d1415814ef2d00ca721ee1b8a6984d55/ggml/include/ggml.h#L433-L435 Git tag "prism-b12368-cefef7c"
     143: ptq1_0
