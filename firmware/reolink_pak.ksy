@@ -7,6 +7,8 @@ meta:
   endian: le
 doc-ref: https://github.com/vmallet/pakler/blob/62dc878ff06326c8a92febbbcf2c15ea0d7db62d/pakler/structure.py#L37-L146
 seq:
+  - id: magic
+    contents: [0x13, 0x59, 0x72, 0x32]
   - id: header
     type:
       switch-on: is_64
@@ -34,9 +36,10 @@ instances:
   num_sections:
     value: '(ofs_first_section - ofs_sections) / ((is_64 ? sizeof<section64> : sizeof<section32>) + sizeof<partition>)'
   ofs_sections:
-    value: 'is_64 ? sizeof<header64> : sizeof<header32>'
+    value: 'magic._sizeof + (is_64 ? sizeof<header64> : sizeof<header32>)'
     doc: |
-      The offset where the section table (`sections`) starts, after `header`.
+      The offset where the section table (`sections`) starts, after `magic`
+      and `header`.
   ofs_first_section:
     pos: ofs_sections + 32 + 24
     type:
@@ -50,16 +53,20 @@ instances:
 types:
   header32:
     seq:
-      - id: magic
-        contents: [0x13, 0x59, 0x72, 0x32]
       - id: crc32
         type: u4
       - id: board
         size: 4
   header64:
     seq:
-      - id: magic
-        contents: [0x13, 0x59, 0x72, 0x32, 0x00, 0x00, 0x00, 0x00]
+      - id: magic_high
+        contents: [0x00, 0x00, 0x00, 0x00]
+        doc: |
+          Four zero bytes, by which the value instance `is_64` recognizes
+          64-bit files.
+          [pakler](https://github.com/vmallet/pakler/blob/62dc878ff06326c8a92febbbcf2c15ea0d7db62d/pakler/structure.py#L60-L65)
+          reads `magic` and these four bytes as the low and high halves of one
+          64-bit little-endian magic.
       - id: crc32
         type: u8
       - id: board
