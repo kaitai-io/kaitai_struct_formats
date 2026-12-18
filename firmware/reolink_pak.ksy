@@ -49,7 +49,7 @@ seq:
     repeat: expr
     repeat-expr: num_sections
   - id: partitions
-    type: partition
+    type: partition(sections[_index].name, sections[_index].len_section)
     repeat: expr
     repeat-expr: num_sections
   - id: padding
@@ -200,10 +200,17 @@ types:
           The offset where the next non-empty section must start: the end of
           this section, or `prev_ofs_end` if this section is empty.
   partition:
+    params:
+      - id: section_name
+        type: str
+      - id: len_section
+        type: u8
     seq:
       - id: name
         size: 32
         type: strz
+        valid:
+          expr: len_section == 0 or _ == section_name
       - id: ofs_partition
         type: u4
       - id: mtd
