@@ -165,6 +165,7 @@ types:
         type: strz
       - id: version
         size: 24
+        type: strz
       - id: ofs_section
         type:
           switch-on: _root.is_64
