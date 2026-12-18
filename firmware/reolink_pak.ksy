@@ -5,8 +5,7 @@ meta:
   license: MIT
   encoding: UTF-8
   endian: le
-doc-ref:
-  - https://github.com/vmallet/pakler/blob/acbf084b/pakler/__init__.py
+doc-ref: https://github.com/vmallet/pakler/blob/62dc878ff06326c8a92febbbcf2c15ea0d7db62d/pakler/structure.py#L37-L146
 seq:
   - id: header
     type:
