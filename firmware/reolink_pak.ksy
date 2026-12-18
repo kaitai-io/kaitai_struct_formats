@@ -3,7 +3,7 @@ meta:
   title: Reolink firmware update
   file-extension: pak
   license: MIT
-  encoding: UTF-8
+  encoding: ASCII
   endian: le
 doc: |
   "Known files" in the `doc`s of this Kaitai Struct implementation are the 723
