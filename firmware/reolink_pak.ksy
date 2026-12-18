@@ -32,7 +32,21 @@ instances:
   is_64:
     value: header_crc32 == 0
   num_sections:
-    value: header.as<header32>.num_sections
+    value: '(ofs_first_section - ofs_sections) / ((is_64 ? sizeof<section64> : sizeof<section32>) + sizeof<partition>)'
+  ofs_sections:
+    value: 'is_64 ? sizeof<header64> : sizeof<header32>'
+    doc: |
+      The offset where the section table (`sections`) starts, after `header`.
+  ofs_first_section:
+    pos: ofs_sections + 32 + 24
+    type:
+      switch-on: is_64
+      cases:
+        true: u8
+        _: u4
+    doc: |
+      The `ofs_section` of the first entry in `sections`. In the entry, it
+      comes after `name` (32 bytes) and `version` (24 bytes).
 types:
   header32:
     seq:
@@ -42,13 +56,6 @@ types:
         type: u4
       - id: board
         size: 4
-    instances:
-      first_section:
-        io: _root._io
-        pos: sizeof<header32>
-        type: section32
-      num_sections:
-        value: (first_section.ofs_section - sizeof<header32>) / (sizeof<section32> + sizeof<partition>)
   header64:
     seq:
       - id: magic
@@ -57,13 +64,6 @@ types:
         type: u8
       - id: board
         size: 8
-    instances:
-      first_section:
-        io: _root._io
-        pos: sizeof<header64>
-        type: section64
-      num_sections:
-        value: (first_section.ofs_section - sizeof<header64>) / (sizeof<section64> + sizeof<partition>)
   section32:
     seq:
       - id: name
