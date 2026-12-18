@@ -85,6 +85,17 @@ instances:
     # integer division.
     value: '((ofs_first_section - ofs_sections) / ((is_64 ? 72 : 64) + sizeof<partition>)).as<u8>'
     -affected-by: 1333 # the cast can be removed once this is resolved
+  len_file:
+    value: sections.last.ofs_end
+    doc: |
+      Length of the file, computed from the section table: the end of the
+      last non-empty section.
+
+      This Kaitai Struct implementation stops parsing after the tables (and
+      `padding`) and reads the data of each section lazily, i.e. only on
+      demand. Without reading the data, you can use this expected file size to
+      check whether the file has been truncated, to carve the file out of a
+      larger one, etc.
   header_crc32:
     pos: 4
     type: u4
