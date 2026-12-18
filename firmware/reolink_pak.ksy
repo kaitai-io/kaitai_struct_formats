@@ -45,13 +45,19 @@ seq:
         true: header64
         _: header32
   - id: sections
-    type: section
+    type: 'section(_index != 0 ? sections[_index - 1].ofs_end : ofs_section_data)'
     repeat: expr
     repeat-expr: num_sections
   - id: partitions
     type: partition
     repeat: expr
     repeat-expr: num_sections
+  - id: padding
+    size: ofs_section_data - _io.pos
+    if: is_64
+    doc: |
+      In 64-bit files, padding to an offset that is a multiple of 8: 4 bytes if
+      the number of sections is odd, otherwise none.
 instances:
   is_offline_fw:
     value: magic == [0x23, 0x59, 0x72, 0x32]
@@ -75,7 +81,10 @@ instances:
     # A section entry has 72 bytes in 64-bit files and 64 bytes in 32-bit
     # files. KSC can't derive `sizeof<section>`, because the sizes of its
     # fields depend on `is_64`.
-    value: '(ofs_first_section - ofs_sections) / ((is_64 ? 72 : 64) + sizeof<partition>)'
+    # The 4 bytes of `padding`, if any, don't change the result of the
+    # integer division.
+    value: '((ofs_first_section - ofs_sections) / ((is_64 ? 72 : 64) + sizeof<partition>)).as<u8>'
+    -affected-by: 1333 # the cast can be removed once this is resolved
   header_crc32:
     pos: 4
     type: u4
@@ -94,6 +103,20 @@ instances:
     doc: |
       The `ofs_section` of the first entry in `sections`. In the entry, it
       comes after `name` (32 bytes) and `version` (24 bytes).
+  ofs_section_data:
+    value: |
+      (
+        ofs_sections +
+        (
+          is_64
+            ? (72 + sizeof<partition>) * num_sections + 4 * (num_sections % 2)
+            : (64 + sizeof<partition>) * num_sections
+        )
+      ).as<u8>
+    -affected-by: 1333 # the cast can be removed once this is resolved
+    doc: |
+      The offset where the first non-empty section must start, right after the
+      tables and `padding`.
 types:
   header32:
     seq:
@@ -116,6 +139,9 @@ types:
       - id: board
         size: 8
   section:
+    params:
+      - id: prev_ofs_end
+        type: u8
     seq:
       - id: name
         size: 32
@@ -128,17 +154,43 @@ types:
           cases:
             true: u8
             _: u4
+        valid:
+          any-of:
+            - prev_ofs_end
+            - 0
+        doc: |
+          A non-empty section must start where the previous non-empty section
+          ends. The first non-empty section must start at `ofs_section_data`,
+          right after the tables and `padding`. An empty section must have
+          either the `ofs_section` that a non-empty section in its place would
+          have, or 0. Known files have empty sections of both kinds.
+
+          [pakler](https://github.com/vmallet/pakler/blob/62dc878ff06326c8a92febbbcf2c15ea0d7db62d/pakler/__init__.py#L125-L127)
+          reads each section from its `ofs_section` without such checks, so it
+          would accept files with gaps between sections, overlapping sections or
+          sections in another order, but no such file is known.
       - id: len_section
         type:
           switch-on: _root.is_64
           cases:
             true: u8
             _: u4
+        valid:
+          expr: _ == 0 or ofs_section != 0
+        doc: |
+          A section with `len_section` 0 is empty. A non-empty section can't
+          start at offset 0, where `magic` is.
     instances:
       section:
         io: _root._io
         pos: ofs_section
         size: len_section
+      ofs_end:
+        value: 'len_section != 0 ? (ofs_section + len_section).as<u8> : prev_ofs_end'
+        -affected-by: 1333 # the cast can be removed once this is resolved
+        doc: |
+          The offset where the next non-empty section must start: the end of
+          this section, or `prev_ofs_end` if this section is empty.
   partition:
     seq:
       - id: name
