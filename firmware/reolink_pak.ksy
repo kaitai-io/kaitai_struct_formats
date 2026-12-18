@@ -43,13 +43,9 @@ seq:
       switch-on: is_64
       cases:
         true: header64
-        false: header32
+        _: header32
   - id: sections
-    type:
-      switch-on: is_64
-      cases:
-        false: section32
-        true: section64
+    type: section
     repeat: expr
     repeat-expr: num_sections
   - id: partitions
@@ -76,7 +72,10 @@ instances:
   is_64:
     value: header_crc32 == 0
   num_sections:
-    value: '(ofs_first_section - ofs_sections) / ((is_64 ? sizeof<section64> : sizeof<section32>) + sizeof<partition>)'
+    # A section entry has 72 bytes in 64-bit files and 64 bytes in 32-bit
+    # files. KSC can't derive `sizeof<section>`, because the sizes of its
+    # fields depend on `is_64`.
+    value: '(ofs_first_section - ofs_sections) / ((is_64 ? 72 : 64) + sizeof<partition>)'
   header_crc32:
     pos: 4
     type: u4
@@ -116,7 +115,7 @@ types:
         type: u8
       - id: board
         size: 8
-  section32:
+  section:
     seq:
       - id: name
         size: 32
@@ -124,25 +123,17 @@ types:
       - id: version
         size: 24
       - id: ofs_section
-        type: u4
+        type:
+          switch-on: _root.is_64
+          cases:
+            true: u8
+            _: u4
       - id: len_section
-        type: u4
-    instances:
-      section:
-        io: _root._io
-        pos: ofs_section
-        size: len_section
-  section64:
-    seq:
-      - id: name
-        size: 32
-        type: strz
-      - id: version
-        size: 24
-      - id: ofs_section
-        type: u8
-      - id: len_section
-        type: u8
+        type:
+          switch-on: _root.is_64
+          cases:
+            true: u8
+            _: u4
     instances:
       section:
         io: _root._io
