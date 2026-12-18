@@ -28,13 +28,13 @@ seq:
     repeat: expr
     repeat-expr: num_sections
 instances:
-  header_crc32:
-    pos: 4
-    type: u4
   is_64:
     value: header_crc32 == 0
   num_sections:
     value: '(ofs_first_section - ofs_sections) / ((is_64 ? sizeof<section64> : sizeof<section32>) + sizeof<partition>)'
+  header_crc32:
+    pos: 4
+    type: u4
   ofs_sections:
     value: 'magic._sizeof + (is_64 ? sizeof<header64> : sizeof<header32>)'
     doc: |
