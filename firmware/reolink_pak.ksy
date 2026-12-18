@@ -100,9 +100,15 @@ instances:
       cases:
         true: u8
         _: u4
+    valid:
+      min: 'ofs_sections + (is_64 ? 72 : 64) + sizeof<partition>'
     doc: |
       The `ofs_section` of the first entry in `sections`. In the entry, it
       comes after `name` (32 bytes) and `version` (24 bytes).
+
+      There must be room for at least one entry of each table between `header`
+      and the first section. Otherwise, `num_sections` would be below 1, and
+      such data isn't a PAK file.
   ofs_section_data:
     value: |
       (
@@ -164,6 +170,8 @@ types:
           right after the tables and `padding`. An empty section must have
           either the `ofs_section` that a non-empty section in its place would
           have, or 0. Known files have empty sections of both kinds.
+          The first section can't have the offset 0 even if it is empty (see
+          `ofs_first_section`).
 
           [pakler](https://github.com/vmallet/pakler/blob/62dc878ff06326c8a92febbbcf2c15ea0d7db62d/pakler/__init__.py#L125-L127)
           reads each section from its `ofs_section` without such checks, so it
