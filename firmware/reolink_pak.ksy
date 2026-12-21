@@ -252,10 +252,24 @@ types:
           expr: len_section == 0 or _ == section_name
       - id: ofs_partition
         type: u4
+        doc: |
+          As far as we know, Reolink's updater on the device writes the data
+          at `start_address` and only prints this value. This value and
+          `start_address` are equal in all known files except 15. In these,
+          they differ only for the partition `para`, whose section is empty.
       - id: mtd
         size: 32
         type: strz
+        doc: |
+          The path of an MTD device, such as `/dev/mtd12`, or an empty string.
+          As far as we know, Reolink's updater on the device falls back to this
+          device if its own search finds no MTD device (see `start_address`).
       - id: start_address
-        size: 4
+        type: u4
+        doc: |
+          As far as we know, Reolink's updater on the device writes the data of
+          the section with the same index as this partition at this offset in
+          the largest MTD device that it finds. If it finds none, it uses the
+          MTD device `mtd`.
       - id: len_partition
         type: u4
