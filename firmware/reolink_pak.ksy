@@ -139,8 +139,28 @@ types:
     seq:
       - id: crc32
         type: u4
-      - id: board
-        size: 4
+      - id: type
+        type: u1
+        doc: |
+          Its value is 2 in all known files. As far as we know, Reolink's
+          updater on the device doesn't check it.
+      - id: board_type
+        type: u1
+        doc: |
+          As far as we know, Reolink's updater on the device rejects the file
+          unless this is 1 or the device's board type, which is built into the
+          updater. No known file has the value 1.
+
+          This number isn't the `board_type` in `pak_info.json` of
+          reolink-fw-archive, a string such as `IPC_51516M5M`. The two don't
+          correspond one to one: files with different strings there can have
+          the same number here, and files with the same string there can have
+          different numbers here.
+      - id: reserved
+        size: 2
+        doc: |
+          These bytes are zero in all known files. As far as we know,
+          Reolink's updater on the device doesn't check them.
   header64:
     seq:
       - id: magic_high
@@ -153,8 +173,15 @@ types:
           64-bit little-endian magic.
       - id: crc32
         type: u8
-      - id: board
-        size: 8
+      - id: type
+        type: u1
+        doc: Like `<header32>.type`.
+      - id: board_type
+        type: u1
+        doc: Like `<header32>.board_type`.
+      - id: reserved
+        size: 6
+        doc: Like `<header32>.reserved`.
   section:
     params:
       - id: prev_ofs_end
