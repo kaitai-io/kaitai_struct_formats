@@ -1,6 +1,6 @@
 meta:
   id: reolink_pak
-  title: Reolink firmware update
+  title: Reolink PAK firmware update
   file-extension: pak
   license: MIT
   encoding: ASCII
