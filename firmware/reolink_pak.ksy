@@ -6,6 +6,7 @@ meta:
     - pakler
   file-extension: pak
   license: MIT
+  ks-version: '0.9'
   encoding: ASCII
   endian: le
 doc: |
