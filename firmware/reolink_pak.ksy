@@ -172,7 +172,13 @@ types:
           reads `magic` and these four bytes as the low and high halves of one
           64-bit little-endian magic.
       - id: crc32
-        type: u8
+        type: u4
+      - id: crc32_high
+        contents: [0x00, 0x00, 0x00, 0x00]
+        doc: |
+          The upper half of the 8-byte CRC field, after `crc32`. As far as we
+          know, Reolink's updater compares all 8 bytes with the 32-bit CRC, so
+          these four bytes must be zero, as they are in all known files.
       - id: type
         type: u1
         doc: Like `<header32>.type`.
