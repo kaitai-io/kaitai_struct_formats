@@ -6,10 +6,22 @@ meta:
   encoding: ASCII
   endian: le
 doc: |
+  A **Reolink PAK** file is a firmware update for Reolink IP cameras, NVRs and
+  home hubs. It contains images of flash partitions, such as a boot loader, a
+  kernel and file systems. The section table says where each image is in the
+  file, and the partition table says where it goes on the device. This Kaitai
+  Struct implementation requires each non-empty section to have the same name
+  as the partition with the same index. In all known files, empty sections
+  have no name.
+
+  There are two variants, with 32-bit or 64-bit fields in the header and the
+  section table (see `is_64`). The partition table is the same in both. Files
+  of either variant start with `13 59 72 32` or `23 59 72 32` (see `magic`).
+
   "Known files" in the `doc`s of this Kaitai Struct implementation are the 723
   different PAK files examined for it in December 2026:
 
-  - all 719 PAK files that the links in
+  - 719 PAK files: all those that the links in
     [reolink-fw-archive](https://github.com/AT0myks/reolink-fw-archive/blob/3887946d18a6bd87d25756c62960702db2258ee7/pak_info.json)
     lead to, except those available only after a login or on Google Drive,
     MediaFire or Dropbox,
@@ -24,7 +36,12 @@ doc: |
 
   The statements in the `doc`s about known files can be checked with just the
   size and the first 4 KiB of each file, which contain the header and both
-  tables. Model names are as in `pak_info.json` of reolink-fw-archive.
+  tables. Reolink model names are as in `pak_info.json` of reolink-fw-archive.
+
+  Some devices of the brand Swann use the same format.
+  [pakler](https://github.com/vmallet/pakler/blob/62dc878ff06326c8a92febbbcf2c15ea0d7db62d/README.md?plain=1#L3-L4)
+  is made for "`.pak` firmware files used by Swann and Reolink devices", and
+  the Swann NVR8-7400 firmware among the known files is a 32-bit PAK file.
 doc-ref: https://github.com/vmallet/pakler/blob/62dc878ff06326c8a92febbbcf2c15ea0d7db62d/pakler/structure.py#L37-L146
 seq:
   - id: magic
@@ -57,7 +74,8 @@ seq:
     if: is_64
     doc: |
       In 64-bit files, padding to an offset that is a multiple of 8: 4 bytes if
-      the number of sections is odd, otherwise none.
+      the number of sections is odd, otherwise none. Its bytes are zero in all
+      known files.
 instances:
   is_offline_fw:
     value: magic == [0x23, 0x59, 0x72, 0x32]
@@ -77,6 +95,12 @@ instances:
       retail stores, hence "offline".
   is_64:
     value: header_crc32 == 0
+    doc: |
+      True for 64-bit files, recognized by the four zero bytes at offset 4
+      (`<header64>.magic_high`). In 32-bit files, these bytes are
+      `<header32>.crc32`, so a 32-bit file whose CRC is 0 would be taken for a
+      64-bit file. The chance that the CRC of a file is 0 is about 1 in 4.3
+      billion (`2**32`).
   num_sections:
     # A section entry has 72 bytes in 64-bit files and 64 bytes in 32-bit
     # files. KSC can't derive `sizeof<section>`, because the sizes of its
@@ -85,6 +109,18 @@ instances:
     # integer division.
     value: '((ofs_first_section - ofs_sections) / ((is_64 ? 72 : 64) + sizeof<partition>)).as<u8>'
     -affected-by: 1333 # the cast can be removed once this is resolved
+    doc: |
+      The number of entries in each of the two tables, from 7 to 15 in known
+      files.
+
+      The number isn't stored in the file. As far as we know, it's built into
+      Reolink's updater on each device, and the updater reads the tables with a
+      fixed size.
+
+      This Kaitai Struct implementation derives the number from the
+      `ofs_section` of the first section, so the first section must start
+      right after the tables (and `padding`). In all known files, the first
+      section starts there and isn't empty.
   len_file:
     value: sections.last.ofs_end
     doc: |
@@ -139,6 +175,27 @@ types:
     seq:
       - id: crc32
         type: u4
+        doc: |
+          A CRC-32 like zlib's, but with the initial value 0 and no final XOR.
+          In Python, it's `zlib.crc32(data, 0xffffffff) ^ 0xffffffff`, because
+          `zlib.crc32` inverts both its `value` argument and its result. In
+          this expression, `data` is, in this order:
+
+          1. the bytes from `ofs_section_data` to the end of the file (to
+             `len_file` in all known files),
+          2. the bytes `02 00 00 00` in place of `type`, `board_type` and
+             `reserved`,
+          3. the section table, from the start of `sections` to the start of
+             `partitions`.
+
+          It doesn't cover `magic`, `crc32`, the stored values of `type`,
+          `board_type` and `reserved`, or the partition table.
+
+          Instead of `02 00 00 00`,
+          [the unpacker in hn/reolink-camera](https://github.com/hn/reolink-camera/blob/c21a26aed2b1544a55d214be4417a640ef8116f9/unpack-novatek-firmware.pl#L115-L126)
+          hashes the stored `type` and `reserved`, with a zero byte in place of
+          `board_type`. This gives the same CRC, because `type` is 2 and
+          `reserved` is zero in all known files.
       - id: type
         type: u1
         doc: |
@@ -173,6 +230,11 @@ types:
           64-bit little-endian magic.
       - id: crc32
         type: u4
+        doc: |
+          Like `<header32>.crc32`, except that `type`, `board_type` and
+          `reserved` together have 8 bytes here, so the CRC is computed with
+          the 8 bytes `02 00 00 00 00 00 00 00` in their place. It doesn't
+          cover `magic_high`, `crc32_high` or `padding` either.
       - id: crc32_high
         contents: [0x00, 0x00, 0x00, 0x00]
         doc: |
