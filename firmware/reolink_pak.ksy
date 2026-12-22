@@ -1,6 +1,9 @@
 meta:
   id: reolink_pak
   title: Reolink PAK firmware update
+  application:
+    - Reolink IP cameras, NVRs and home hubs
+    - pakler
   file-extension: pak
   license: MIT
   encoding: ASCII
