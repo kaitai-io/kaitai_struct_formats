@@ -172,6 +172,7 @@ instances:
       tables and `padding`.
 types:
   header32:
+    -webide-representation: 'board type {board_type}'
     seq:
       - id: crc32
         type: u4
@@ -219,6 +220,7 @@ types:
           These bytes are zero in all known files. As far as we know,
           Reolink's updater on the device doesn't check them.
   header64:
+    -webide-representation: 'board type {board_type}'
     seq:
       - id: magic_high
         contents: [0x00, 0x00, 0x00, 0x00]
@@ -251,6 +253,7 @@ types:
         size: 6
         doc: Like `<header32>.reserved`.
   section:
+    -webide-representation: '{name} ({len_section} bytes at {ofs_section})'
     params:
       - id: prev_ofs_end
         type: u8
@@ -307,6 +310,7 @@ types:
           The offset where the next non-empty section must start: the end of
           this section, or `prev_ofs_end` if this section is empty.
   partition:
+    -webide-representation: '{name} ({len_partition} bytes, start address {start_address})'
     params:
       - id: section_name
         type: str
