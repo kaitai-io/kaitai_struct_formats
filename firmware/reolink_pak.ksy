@@ -241,6 +241,10 @@ types:
           `reserved` together have 8 bytes here, so the CRC is computed with
           the 8 bytes `02 00 00 00 00 00 00 00` in their place. It doesn't
           cover `magic_high`, `crc32_high` or `padding` either.
+
+          [pakler](https://github.com/vmallet/pakler/blob/62dc878ff06326c8a92febbbcf2c15ea0d7db62d/pakler/__init__.py#L115-L116)
+          hashes `02 00 00 00` instead of `02 00 00 00 00 00 00 00`, so the
+          CRC that it computes for a 64-bit file doesn't match `crc32`.
       - id: crc32_high
         contents: [0x00, 0x00, 0x00, 0x00]
         doc: |
