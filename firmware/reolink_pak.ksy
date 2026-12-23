@@ -116,7 +116,11 @@ instances:
     # fields depend on `is_64`.
     # The 4 bytes of `padding`, if any, don't change the result of the
     # integer division.
-    value: '((ofs_first_section - ofs_sections) / ((is_64 ? 72 : 64) + sizeof<partition>)).as<u8>'
+    value: |
+      (
+        (ofs_first_section - ofs_sections) /
+        ((is_64 ? 72 : 64) + sizeof<partition>)
+      ).as<u8>
     -affected-by: 1333 # the cast can be removed once this is resolved
     doc: |
       The number of entries in each of the two tables, from 7 to 15 in known
