@@ -44,7 +44,8 @@ doc: |
 
   The statements in the `doc`s about known files can be checked with just the
   size and the first 4 KiB of each file, which contain the header and both
-  tables. Reolink model names are as in `pak_info.json` of reolink-fw-archive.
+  tables. The Reolink model names in the `doc`s are as in `pak_info.json` of
+  reolink-fw-archive.
 
   Some devices of the brand Swann use the same format.
   [pakler](https://github.com/vmallet/pakler/blob/62dc878ff06326c8a92febbbcf2c15ea0d7db62d/README.md?plain=1#L3-L4)
@@ -62,7 +63,7 @@ seq:
     doc: |
       Most known files start with `13 59 72 32`. Files with `23 59 72 32` have
       the same layout. Reolink's updater accepts only one of the two, depending
-      on the device (see `is_offline_fw`).
+      on one of its arguments (see `is_offline_fw`).
   - id: header
     type:
       switch-on: is_64
@@ -121,25 +122,25 @@ instances:
       The number of entries in each of the two tables, from 7 to 15 in known
       files.
 
-      The number isn't stored in the file. As far as we know, it's built into
-      Reolink's updater on each device, and the updater reads the tables with a
-      fixed size.
+      The number isn't stored in the file. As far as we know, Reolink's updater
+      on each device has it built in and always reads that many entries of each
+      table.
 
       This Kaitai Struct implementation derives the number from the
-      `ofs_section` of the first section, so the first section must start
-      right after the tables (and `padding`). In all known files, the first
-      section starts there and isn't empty.
+      `ofs_section` of the first section (`ofs_first_section`), so the first
+      section must start right after the tables (and `padding`). In all known
+      files, the first section starts there and isn't empty.
   len_file:
     value: sections.last.ofs_end
     doc: |
-      Length of the file, computed from the section table: the end of the
-      last non-empty section.
+      The expected file size, computed from the section table: the end of the
+      last non-empty section. All known files have exactly this size.
 
       This Kaitai Struct implementation stops parsing after the tables (and
-      `padding`) and reads the data of each section lazily, i.e. only on
-      demand. Without reading the data, you can use this expected file size to
-      check whether the file has been truncated, to carve the file out of a
-      larger one, etc.
+      `padding`) and reads the data of each section (`<section>.section`)
+      lazily, i.e. only on demand. Without reading the data, you can use this
+      expected file size to check whether the file has been truncated, to
+      carve the file out of a larger one, etc.
   header_crc32:
     pos: 4
     type: u4
@@ -193,7 +194,7 @@ types:
           A CRC-32 like zlib's, but with the initial value 0 and no final XOR.
           In Python, it's `zlib.crc32(data, 0xffffffff) ^ 0xffffffff`, because
           `zlib.crc32` inverts both its `value` argument and its result. In
-          this expression, `data` is, in this order:
+          this expression, `data` consists of, in this order:
 
           1. the bytes from `ofs_section_data` to the end of the file (to
              `len_file` in all known files),
@@ -214,13 +215,14 @@ types:
         type: u1
         doc: |
           Its value is 2 in all known files. As far as we know, Reolink's
-          updater on the device doesn't check it.
+          updater doesn't check it.
       - id: board_type
         type: u1
         doc: |
-          As far as we know, Reolink's updater on the device rejects the file
-          unless this is 1 or the device's board type, which is built into the
-          updater. No known file has the value 1.
+          The board type of the devices that the file is for. As far as we
+          know, Reolink's updater rejects the file unless this is 1 or the
+          device's board type, which is built into the updater. No known file
+          has the value 1.
 
           This number isn't the `board_type` in `pak_info.json` of
           reolink-fw-archive, a string such as `IPC_51516M5M`. The two don't
@@ -231,7 +233,7 @@ types:
         size: 2
         doc: |
           These bytes are zero in all known files. As far as we know,
-          Reolink's updater on the device doesn't check them.
+          Reolink's updater doesn't check them.
   header64:
     -webide-representation: 'board type {board_type}'
     seq:
@@ -301,7 +303,7 @@ types:
           ends. The first non-empty section must start at `ofs_section_data`,
           right after the tables and `padding`. An empty section must have
           either the `ofs_section` that a non-empty section in its place would
-          have, or 0. Known files have empty sections of both kinds.
+          have, or 0. Both occur in known files, but never in the same file.
           The first section can't have the offset 0 even if it is empty (see
           `ofs_first_section`).
 
@@ -348,24 +350,25 @@ types:
       - id: ofs_partition
         type: u4
         doc: |
-          As far as we know, Reolink's updater on the device writes the data
-          at `start_address` and only prints this value. This value and
-          `start_address` are equal in all known files except 15. In these,
-          they differ only for the partition `para`, whose section is empty.
+          An offset on the device, equal to `start_address` in all known files
+          except 15. In these, `ofs_partition` and `start_address` differ only
+          for the partition `para`, whose section is empty. As far as we know,
+          Reolink's updater writes the data at `start_address` and only prints
+          `ofs_partition`.
       - id: mtd
         size: 32
         type: strz
         doc: |
           The path of an MTD device, such as `/dev/mtd12`, or an empty string.
-          As far as we know, Reolink's updater on the device falls back to this
-          device if its own search finds no MTD device (see `start_address`).
+          As far as we know, Reolink's updater falls back to this device if its
+          own search finds no MTD device (see `start_address`).
       - id: start_address
         type: u4
         doc: |
-          As far as we know, Reolink's updater on the device writes the data of
-          the section with the same index as this partition at this offset in
-          the largest MTD device that it finds. If it finds none, it uses the
-          MTD device `mtd`.
+          As far as we know, Reolink's updater writes the data of the section
+          with the same index as this partition at this offset in the largest
+          MTD device that it finds. If it finds none, it uses the MTD device
+          `mtd`.
 
           The partition `ptzmcu` is an exception: as far as we know, the
           updater doesn't write its section, but waits for another program to
