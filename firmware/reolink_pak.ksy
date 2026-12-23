@@ -351,5 +351,11 @@ types:
           the section with the same index as this partition at this offset in
           the largest MTD device that it finds. If it finds none, it uses the
           MTD device `mtd`.
+
+          The partition `ptzmcu` is an exception: as far as we know, the
+          updater doesn't write its section, but waits for another program to
+          update the microcontroller of the pan-tilt-zoom (PTZ) unit. In all
+          422 known files with a partition `ptzmcu`, its `start_address` is
+          0xFFFFFFFF, including the 42 where its section isn't empty.
       - id: len_partition
         type: u4
