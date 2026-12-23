@@ -13,10 +13,14 @@ doc: |
   A **Reolink PAK** file is a firmware update for Reolink IP cameras, NVRs and
   home hubs. It contains images of flash partitions, such as a boot loader, a
   kernel and file systems. The section table says where each image is in the
-  file, and the partition table says where it goes on the device. This Kaitai
-  Struct implementation requires each non-empty section to have the same name
-  as the partition with the same index. In all known files, empty sections
-  have no name.
+  file, and the partition table says where it goes on the device.
+
+  This Kaitai Struct implementation requires each non-empty section to have
+  the same name as the partition with the same index. For empty sections, it
+  doesn't compare the names, because in all known files they have no name,
+  while most of their partitions have one (such as `NOUSE`). As far as we
+  know, Reolink's updater checks the names too, but if they differ, it only
+  skips writing the partition instead of rejecting the file.
 
   There are two variants, with 32-bit or 64-bit fields in the header and the
   section table (see `is_64`). The partition table is the same in both. Files
