@@ -26,7 +26,7 @@ doc: |
   different PAK files examined for it in December 2026:
 
   - 719 PAK files: all those that the links in
-    [reolink-fw-archive](https://github.com/AT0myks/reolink-fw-archive/blob/3887946d18a6bd87d25756c62960702db2258ee7/pak_info.json)
+    [reolink-fw-archive 2026.11.04](https://github.com/AT0myks/reolink-fw-archive/blob/15eb44c3c9d6b904f0f83e6787a106096832a709/pak_info.json)
     lead to, except those available only after a login or on Google Drive,
     MediaFire or Dropbox,
   - the 3 PAK files in
