@@ -143,6 +143,11 @@ instances:
   header_crc32:
     pos: 4
     type: u4
+    doc: |
+      The 4 bytes at offset 4 as an integer, read before `header` so that
+      `is_64` can tell 32-bit and 64-bit files apart. These bytes are
+      `<header32>.crc32` in 32-bit files and `<header64>.magic_high` in 64-bit
+      files.
   ofs_sections:
     value: 'magic._sizeof + (is_64 ? sizeof<header64> : sizeof<header32>)'
     doc: |
@@ -276,6 +281,11 @@ types:
       - id: version
         size: 24
         type: strz
+        doc: |
+          In known files, it's an empty string in empty sections and
+          `v1.0.0.1` or `v1.0.0.0` in most others, so it isn't the version of
+          the firmware. Most of the exceptions, such as `v1.0.0.30`, are in
+          sections of the partition `ptzmcu`.
       - id: ofs_section
         type:
           switch-on: _root.is_64
@@ -315,6 +325,7 @@ types:
         io: _root._io
         pos: ofs_section
         size: len_section
+        doc: The data of the section, for the partition with the same index.
       ofs_end:
         value: 'len_section != 0 ? (ofs_section + len_section).as<u8> : prev_ofs_end'
         -affected-by: 1333 # the cast can be removed once this is resolved
