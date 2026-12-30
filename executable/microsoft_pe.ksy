@@ -124,10 +124,10 @@ types:
           doc: ARM64 little endian
         0xa641:
           id: arm64ec
-          doc: ARM64 code compatible with the x64 ABI
+          doc: ABI that enables interoperability between native ARM64 and emulated x64 code.
         0xa64e:
           id: arm64x
-          doc: Hybrid image containing native ARM64 and ARM64EC code
+          doc: Binary format that allows both native ARM64 and ARM64EC code to coexist in the same file.
         0x1c4:
           id: arm_nt
           -orig-id: IMAGE_FILE_MACHINE_ARMNT
