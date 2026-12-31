@@ -133,6 +133,7 @@ instances:
   data:
     pos: header.data_off
     size: header.data_size
+    if: header.header_size == 0x70
     doc: |
       data area, containing all the support data for the tables listed above.
 
@@ -163,14 +164,12 @@ types:
       - id: file_size
         type: u4
         doc: |
-          size of the entire file (including the header), in bytes
+          Size in bytes of this DEX file. In a container this is the distance
+          to the next header or to the end of the container.
       - id: header_size
         type: u4
-        # guard: 0x70
         doc: |
-          size of the header (this entire section), in bytes. This allows for at
-          least a limited amount of backwards/forwards compatibility without
-          invalidating the format.
+          Header length in bytes: 0x70 through version 040 and 0x78 starting with version 041.
       - id: endian_tag
         type: u4
         enum: endian_constant
@@ -254,11 +253,19 @@ types:
       - id: data_size
         type: u4
         doc: |
-          Size of data section in bytes. Must be an even multiple of sizeof(uint).
+          Size of the data section in bytes, a multiple of four. Unused since version 041.
       - id: data_off
         type: u4
         doc: |
-          offset from the start of the file to the start of the data section.
+          Offset of the data section in bytes. Unused since version 041.
+      - id: container_size
+        type: u4
+        if: header_size == 0x78
+        doc: Total size of the container in bytes, including all DEX files.
+      - id: header_offset
+        type: u4
+        if: header_size == 0x78
+        doc: Offset of this header from the beginning of the container.
     enums:
       endian_constant:
         0x12345678: endian_constant
